@@ -1,119 +1,27 @@
 <template>
-    <div class="profilePlaceholder " v-if="loder">
-        <div class="spinner-border text-success" role="status">
-            <span class="visually-hidden">Загрузка...</span>
-        </div>
-    </div>
-    <div class="ProgressTop m5-l-r">
-        <h1>Топ 100 </h1>
-        <div class="ProgressTopUsers">
-
-            <div class="ProgressTopUsersItem " @click="$router.push('/user/' + item.awardUsers.id)"
-                v-for="(item, i) in awardstop" :key="item.awardUsers.id" :class="awardstopclass(i)">
-                <h1>{{ i + 1 }}</h1>
-                <h3>
-                    {{ item.awardUsers.last_name }}
-                    {{ item.awardUsers.first_name }}
-                </h3>
-                <h3>{{ item.sunPoints }} баллов</h3>
-            </div>
-        </div>
-    </div>
+    <section class="profile-surface">
+        <p class="profile-eyebrow">Сообщество</p><h2 class="profile-section-title">Рейтинг читателей · топ 100</h2><p class="profile-muted">Места в рейтинге определяются по баллам достижений.</p>
+        <p v-if="loading" class="profile-muted" role="status">Загрузка рейтинга…</p>
+        <p v-if="error" class="profile-notice is-error" role="alert">{{ error }} <button type="button" class="profile-button is-secondary" @click="load">Повторить</button></p>
+        <div v-if="awardstop.length" class="reader-leaderboard">
+            <router-link v-for="(item, i) in awardstop" :key="item.awardUsers.id" :to="'/user/' + item.awardUsers.id" class="reader-rank" :class="'rank-' + (i + 1)">
+                <span class="rank-number">{{ i + 1 }}</span><strong>{{ item.awardUsers.last_name }} {{ item.awardUsers.first_name }}</strong><span class="rank-points">{{ item.sunPoints }} баллов</span>
+            </router-link>
+        </div><p v-else-if="!loading && !error" class="profile-muted profile-empty">Рейтинг пока пуст.</p>
+    </section>
 </template>
 <script>
 export default {
-    data() {
-        return {
-            loder: true
-        }
-    },
-    mounted() {
-        this.$store.getters.getawards.length==0 ? this.$store.dispatch('GET_API_AWARDS') : null;
-    },
-    computed: {
-        awardstop() {
-            return this.$store.getters.getawards
-        },
-    },
-    methods: {
-        awardstopclass(i) {
-            if (i == 0) {
-                this.loder = false
-                return 'ProgressTopGold'
-            }
-            if (i == 1) {
-                return 'ProgressTopSilver'
-            }
-            if (i == 2) {
-                return 'ProgressTopBrown '
-            }
-            return 'ProgressTopost'
-        }
-    }
-}
+    computed: { awardstop() { return this.$store.getters.getawards; }, loading() { return this.$store.getters.getAwardsLoading; }, error() { return this.$store.getters.getAwardsError; } },
+    mounted() { if (!this.awardstop.length) this.load(); }, methods: { load() { this.$store.dispatch('GET_API_AWARDS'); } }
+};
 </script>
-<style lang="scss">
-.ProgressTop {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    &Gold {
-        border: 4px #ffd700 solid;
-    }
-
-    &Silver {
-        border: 4px #c0c0c0 solid;
-    }
-
-    &Brown {
-        border: 4px #cd7f32 solid;
-    }
-
-    &ost {
-        border: 4px transparent solid;
-    }
-
-    h1 {
-        font-size: 3rem;
-    }
-
-    &Users {
-        display: flex;
-        flex-direction: column;
-        max-width: 1200px;
-        gap: 20px;
-
-        &Item {
-            cursor: pointer;
-            background: rgb(255, 255, 255);
-            box-shadow: rgba(0, 0, 0, 0.1) 0 0 40px;
-            padding: 10px;
-            border-radius: 15px;
-            justify-content: space-between;
-            display: flex;
-            align-items: center;
-            gap: 50px;
-
-            h1 {
-                margin: 0;
-                font-size: 2rem;
-            }
-
-            h3 {
-                display: flex;
-                align-items: center;
-                justify-content: start;
-                text-align: start;
-                margin: 0;
-
-                @media (max-width: 400px) {
-                    font-size: 1rem;
-                }
-            }
-        }
-    }
-}
+<style scoped>
+.reader-leaderboard { display: grid; gap: 8px; margin-top: 20px; }
+.reader-rank { display: grid; grid-template-columns: 38px minmax(0,1fr) max-content; align-items: center; gap: 14px; color: #233b30; border: 1px solid #dee6db; border-radius: 10px; text-decoration: none; padding: 12px; background: #f9fbf7; }
+.reader-rank:hover { color: #173c32; background: #edf4ed; }
+.rank-number { border-radius: 50%; display: grid; place-items: center; width: 34px; height: 34px; background: #e6f0e7; font: .87rem mb,sans-serif; }
+.rank-1 .rank-number { background: #f5df9a; }.rank-2 .rank-number { background: #dce1e0; }.rank-3 .rank-number { background: #e5c4a3; }
+.reader-rank strong { font: .9rem mm,sans-serif; overflow-wrap: anywhere; }.rank-points { color: #52665a; font: .8rem mm,sans-serif; }
+@media(max-width:500px){.reader-rank { gap: 7px; grid-template-columns: 34px minmax(0,1fr) max-content; padding: 9px; }.rank-points{font-size:.72rem;}}
 </style>
-
-

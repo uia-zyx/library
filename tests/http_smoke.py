@@ -74,10 +74,10 @@ def same_root_redirect(location):
     return (actual.scheme, actual.netloc) == (expected.scheme, expected.netloc) and actual.path in ('', '/') and not actual.query and not actual.fragment
 
 
-def registration(email, name):
+def registration(email, name, last_name="Test", patronymic="Test"):
     previous_keys = set(magic_keys())
     request('/api/register', 'POST', {
-        'email': email, 'first_name': name, 'last_name': 'Test', 'patronymic': 'Test',
+        'email': email, 'first_name': name, 'last_name': last_name, 'patronymic': patronymic,
         # Attempted privilege escalation must never be accepted.
         'role': 'admin', 'verification': True, 'verificationkey': 'controlled-by-caller',
     }, expected=204)

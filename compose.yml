@@ -47,6 +47,7 @@ services:
       QUEUE_CONNECTION: sync
       LIBRARY_DEMO: ${LIBRARY_DEMO:-1}
       LIBRARY_ADMIN_EMAIL: ${LIBRARY_ADMIN_EMAIL:-}
+      BOOK_METADATA_CONTACT: ${BOOK_METADATA_CONTACT:-}
     volumes:
       - uploads:/var/www/html/storage/app/public
       - app-key:/var/lib/library

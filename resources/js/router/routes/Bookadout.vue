@@ -45,6 +45,12 @@
         <div class="adout_book_text">
             <h2 class="m5-p-b">Описание книги</h2>
             <p class="description">{{ bookinfo.description }}</p>
+            <p v-if="bookinfo.metadata_source" class="metadata-source small">
+                Источник метаданных:
+                <a :href="bookinfo.metadata_source.url" target="_blank" rel="noopener noreferrer">
+                    {{ bookinfo.metadata_source.provider === 'openlibrary' ? 'Open Library' : 'Project Gutenberg' }} ↗
+                </a>
+            </p>
         </div>
         <h2 class="m5-p-b" v-if="auth">Написать комментарий</h2>
         <div class="alert alert-info" role="alert" v-if="update">

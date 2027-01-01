@@ -5,6 +5,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookMetadataController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\CartController;
@@ -37,6 +38,7 @@ Route::get('/doumlonddook/{id}', [BookController::class ,'doumlonddook']);
 Route::get('/getbooksfilter/{flter}', [BookController::class ,'getbooksFilter']);
 Route::middleware('auth:api')->post('/creategenre', [BookController::class ,'creategenre']);
 Route::middleware('auth:api')->post('/createbook', [BookController::class ,'createbook']);
+Route::middleware(['auth:api', 'throttle:8,1'])->post('/admin/book-metadata/search', [BookMetadataController::class, 'search']);
 Route::middleware('auth:api')->post('/createstatus', [BookController::class ,'createstatus']);
 
 

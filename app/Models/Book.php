@@ -20,6 +20,8 @@ class Book extends Model
         "reting",
         "release",
         "price_book",
+        "metadata_provider",
+        "metadata_id",
 
     ];
 

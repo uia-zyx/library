@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Services\BookMetadata;
 
 class BookAboutResource extends JsonResource
 {
@@ -14,6 +15,7 @@ class BookAboutResource extends JsonResource
      */
     public function toArray($request)
     {
+        $metadataUrl = BookMetadata::sourceUrl((string) $this->metadata_provider, (string) $this->metadata_id);
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -27,6 +29,7 @@ class BookAboutResource extends JsonResource
             'statusid' => optional($this->grtStatus)->id,
             'reting' => $this->reting,
             'release' => $this->release,
+            'metadata_source' => $metadataUrl ? ['provider' => $this->metadata_provider, 'url' => $metadataUrl] : null,
         ];
     }
 }

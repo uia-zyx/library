@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\BookAboutResource;
 use App\Models\Book;
+use App\Services\BookMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -97,7 +98,26 @@ class BookController extends Controller
             'reting' => 'nullable|numeric|min:0|max:5', 'release' => 'nullable|string|max:100',
             'bookimg' => 'nullable|file|mimes:jpeg,jpg,png,gif,webp|max:4096',
             'bookurl' => 'nullable|file|mimes:zip|max:20480',
+            'metadata_provider' => 'nullable|required_with:metadata_id|in:openlibrary,gutenberg',
+            'metadata_id' => 'nullable|required_with:metadata_provider|string|max:32',
         ];
+    }
+
+    private function validateMetadataSource($validator, Request $request): void
+    {
+        $validator->after(function ($validation) use ($request) {
+            $input = $request->all();
+            if (array_key_exists('metadata_provider', $input) !== array_key_exists('metadata_id', $input)) {
+                $validation->errors()->add('metadata_id', 'Укажите источник и идентификатор одновременно.');
+            }
+            if ($request->filled('metadata_provider') && $request->filled('metadata_id')) {
+                $provider = $request->input('metadata_provider');
+                $id = $request->input('metadata_id');
+                if (!is_string($provider) || !is_string($id) || BookMetadata::sourceUrl($provider, $id) === null) {
+                    $validation->errors()->add('metadata_id', 'Некорректный идентификатор источника метаданных.');
+                }
+            }
+        });
     }
 
     private function bookData(Request $request, array $data): array
@@ -115,6 +135,7 @@ class BookController extends Controller
     {
         $this->admin();
         $validator = Validator::make($request->all(), $this->bookRules(false));
+        $this->validateMetadataSource($validator, $request);
         if ($validator->fails()) {
             return response()->json(['error' => $validator->errors()], 422);
         }
@@ -206,6 +227,7 @@ class BookController extends Controller
     {
         $this->admin();
         $validator = Validator::make($request->all(), ['id' => 'required|integer|exists:books,id'] + $this->bookRules(true));
+        $this->validateMetadataSource($validator, $request);
         if ($validator->fails()) {
             return response()->json(['error' => $validator->errors()], 422);
         }
