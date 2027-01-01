@@ -53,6 +53,27 @@ def magic_keys():
     return re.findall(pattern, quopri.decodestring(logs).decode(errors='replace'))
 
 
+def session_count(email):
+    # Query the real database through the running Laravel app. Never print keys
+    # or bearer tokens. Check total sessions (including revoked ones) so that
+    # replay cannot create a new token and then merely hide/revoke it.
+    php = r"""require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+echo \Illuminate\Support\Facades\DB::table('tokens')
+    ->join('users', 'users.id', '=', 'tokens.user_token_id')
+    ->where('users.email', $argv[1])->count();"""
+    return int(subprocess.check_output(['docker', 'compose', 'exec', '-T', 'app', 'php', '-r', php, '--', email], stderr=subprocess.DEVNULL).strip())
+
+
+def same_root_redirect(location):
+    # Laravel 8 UrlGenerator::format() trims the trailing slash on absolute
+    # root URLs. Both forms are equivalent, but no other path/origin is safe.
+    expected = urllib.parse.urlsplit(BASE)
+    actual = urllib.parse.urlsplit(urllib.parse.urljoin(BASE.rstrip('/') + '/', location))
+    return (actual.scheme, actual.netloc) == (expected.scheme, expected.netloc) and actual.path in ('', '/') and not actual.query and not actual.fragment
+
+
 def registration(email, name):
     previous_keys = set(magic_keys())
     request('/api/register', 'POST', {
@@ -73,8 +94,10 @@ def registration(email, name):
     redirect = urllib.parse.urlparse(headers['Location']).path
     token = redirect.rsplit('/', 1)[-1]
     assert redirect.startswith('/authgenreratetoken/') and len(token) == 64, 'Magic link did not produce a valid token'
+    assert session_count(email) == 1, 'Expected exactly one session after first verification'
     _, again = request(url, expected=302, raw=True)
-    assert urllib.parse.urlparse(again['Location']).path == '/', 'Magic link was reusable'
+    assert same_root_redirect(again['Location']), 'Replayed magic link did not return to same-origin root'
+    assert session_count(email) == 1, 'Replayed magic link created a new session'
     assert request('/api/authcheck', token=token)[0]['data'] is True
     return token
 
