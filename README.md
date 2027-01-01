@@ -11,6 +11,22 @@
 
 Library — русскоязычное веб-приложение для организации книжного каталога. Серверное API и SPA работают в одном приложении: книгу можно искать, сохранять, обсуждать и читать.
 
+## Скриншоты
+
+Реальный интерфейс из [успешной Docker CI-сборки](https://github.com/uia-zyx/library/actions/runs/53113271254), с демонстрационным каталогом и аккаунтом.
+
+[![Главная страница Library](docs/screenshots/desktop-home.webp)](docs/screenshots/desktop-home.webp)
+
+| Каталог | Карточка книги |
+| --- | --- |
+| [![Каталог](docs/screenshots/desktop-catalogue.webp)](docs/screenshots/desktop-catalogue.webp) | [![Карточка книги](docs/screenshots/desktop-detail.webp)](docs/screenshots/desktop-detail.webp) |
+| **Профиль** | **Страница 404 с вращающейся ракетой** |
+| [![Профиль](docs/screenshots/desktop-profile.webp)](docs/screenshots/desktop-profile.webp) | [![404](docs/screenshots/desktop-404.webp)](docs/screenshots/desktop-404.webp) |
+
+<p align="center"><a href="docs/screenshots/mobile-home.webp"><img src="docs/screenshots/mobile-home.webp" width="26%" alt="Главная на телефоне"></a> <a href="docs/screenshots/mobile-profile.webp"><img src="docs/screenshots/mobile-profile.webp" width="26%" alt="Профиль на телефоне"></a> <a href="docs/screenshots/mobile-404.webp"><img src="docs/screenshots/mobile-404.webp" width="26%" alt="404 на телефоне"></a></p>
+
+**[Все 20 скриншотов: поиск, вход, регистрация, сеансы, коллекции, профиль, парсер и мобильные страницы →](docs/screenshots/README.md)**
+
 ## Возможности
 
 | Читатель | Администратор |
