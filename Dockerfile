@@ -12,8 +12,11 @@ RUN npm run production
 FROM composer:2.2.26 AS composer-bin
 FROM php:7.4.33-apache-bullseye
 ENV COMPOSER_ALLOW_SUPERUSER=1
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libzip-dev unzip ca-certificates \
+# The base image already contains the CA bundle; Composer can extract dist ZIPs
+# using the native ZipArchive extension below. Do not fetch redundant packages.
+RUN test -s /etc/ssl/certs/ca-certificates.crt \
+ && apt-get -o Acquire::Retries=3 update \
+ && apt-get -o Acquire::Retries=3 install -y --no-install-recommends libzip-dev \
  && docker-php-ext-install -j"$(nproc)" pdo_mysql zip \
  && php -r 'foreach (["pdo_mysql", "mbstring", "dom", "xml", "zip", "curl", "fileinfo"] as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing PHP extension: $ext\n"); exit(1); } }' \
  && a2enmod rewrite headers \
