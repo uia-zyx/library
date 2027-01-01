@@ -13,24 +13,22 @@ class UserController extends Controller
 {
     function updateprofile(Request $request)
     {
-        if (request()->hasFile('avatar')) {
-            $avatar = $request->avatar ?  $request->file('avatar')->store('public/images') : null;
-        }
-        if (request()->hasFile('about_img')) {
-            $about_img = $request->about_img ?  $request->file('about_img')->store('public/images') : null;
-        }
-        $userid = DB::table('users')->find(Auth::user()->user_token_id);
-        DB::table('users')->where('id', '=', Auth::user()->user_token_id)->update([
-            'avatar' => $avatar ?? $userid->avatar,
-            'about_title' => $request->about_title ?? $userid->about_title,
-            'about_information' => $request->about_information ?? $userid->about_information,
-            'about_img' => $about_img ?? $userid->about_img,
-            'first_name' => $request->first_name ?? $userid->first_name,
-            'last_name' => $request->last_name ?? $userid->last_name,
-            'patronymic' => $request->patronymic ?? $userid->patronymic,
-            'email' => $request->email ?? $userid->email,
-            'password' => $request->password ? Hash::make($request->password) :   $userid->password
+        $data = $request->validate([
+            'first_name' => 'sometimes|required|string|max:100', 'last_name' => 'sometimes|required|string|max:100',
+            'patronymic' => 'sometimes|required|string|max:100', 'about_title' => 'nullable|string|max:255',
+            'about_information' => 'nullable|string|max:50000',
+            'avatar' => 'nullable|file|mimes:jpeg,jpg,png,gif,webp|max:4096',
+            'about_img' => 'nullable|file|mimes:jpeg,jpg,png,gif,webp|max:4096',
         ]);
+        unset($data['avatar'], $data['about_img']);
+        foreach (['avatar', 'about_img'] as $field) {
+            if ($request->hasFile($field)) {
+                $data[$field] = $request->file($field)->store('public/images');
+            }
+        }
+        // Email is the passwordless authentication identifier. Do not change
+        // it, or a non-existent password column, via profile editing.
+        if ($data) { DB::table('users')->where('id', Auth::user()->user_token_id)->update($data); }
         return response()->json(null, 204);
     }
     function getprofile()
@@ -53,6 +51,7 @@ class UserController extends Controller
     function getUser($id)
     {
         $user = DB::table('users')->find($id);
+        if (!$user) { return response()->json(['error' => 'User not found'], 404); }
 
         return response()->json([
             'data' => [
@@ -61,11 +60,11 @@ class UserController extends Controller
                 'avatar' => $user->avatar,
                 'about_img' => $user->about_img,
                 'about_information' => $user->about_information,
-                'sum_likes' => DB::table('like_comments')->where('like_user_id', '=', $id)->get()->count(),
-                'sum_comments' => DB::table('comments')->where('user_comment_id', '=', $id)->get()->count(),
+                'sum_likes' => DB::table('like_comments')->where('like_user_id', '=', $id)->count(),
+                'sum_comments' => DB::table('comments')->where('user_comment_id', '=', $id)->count(),
                 'sum_watchbooks' => [
-                    'allWatch' => DB::table('watchbooks')->where('watch_user_id', '=', $id)->get()->count(),
-                    'uniqueWatch' => DB::table('watchbooks')->where('watch_user_id', '=', $id)->get()->unique('watch_book_id')->count(),
+                    'allWatch' => DB::table('watchbooks')->where('watch_user_id', '=', $id)->count(),
+                    'uniqueWatch' => DB::table('watchbooks')->where('watch_user_id', '=', $id)->distinct()->count('watch_book_id'),
                 ],
             ]
         ], 200);

@@ -3,12 +3,13 @@
     <InfoItem :closeInfo="closeInfo" v-if="!infopanel" :title="'Здравствуйте, вы у нас в первые раз? '"
         :textbody="'В этом разделе вы можете скачать книгу, оставить отзыв, вести диалоги о книги - в чате, а также просмотреть карточку пользователя (нажав на его аватарку). Удачного времяпровождения! '"
         :textbody2="' P.s некоторые возможности сайта, доступны только авторизированным пользователем.'" />
-    <main class="m5-l-r">
+    <main class="m5-l-r book-detail">
         <ButtonGoBack />
-        <h2 style="font-size: 36px" class="m5-p-b title">{{ bookinfo.title }}</h2>
-        <div class="adout_book">
+        <h1 class="page-heading m5-p-b title">{{ bookinfo.title }}</h1>
+        <p v-if="bookError" role="alert" class="library-state">Книга недоступна. Вернитесь в каталог.</p>
+        <div class="adout_book" v-if="!bookError">
             <div class="adout_book_img">
-                <img :src="img" class="book_img_title" alt="" />
+                <BookCover :item="bookinfo" />
             </div>
             <div class="adout_book_content">
                 <p class="genre">Жанр книги: {{ bookinfo.genrename }}</p>
@@ -23,18 +24,18 @@
                     <button class="book_button_grean btn" v-if="auth" @click="download()">
                         скачать
                     </button>
-                    <button class="btn-warning btn" v-else @click="$router.push('/login')">
-                        для скачивания нужна авторизация
+                    <button class="book_button_grean btn" v-else @click="$router.push('/login')">
+                        Войти для скачивания
                     </button>
                     <button class="btn-dark btn" v-if="auth" @click="$router.push('/read/' + bookinfo.id)">
                         Читать книгу
                     </button>
-                    <img :src="startext" alt="" height="30" @click="btnclickstar()" class="FavoritesImg-adout" />
+                    <button class="favourite-button" type="button" :aria-pressed="startext === favouriteFull" :aria-label="startext === favouriteFull ? 'Удалить из избранного' : 'В избранное'" @click="btnclickstar()"><span aria-hidden="true">{{ startext === favouriteFull ? '♥' : '♡' }}</span></button>
                 </div>
 
                 <p>
-                    Чат (alpha)
-                    <router-link :to="'/chatbook/' + bookId">открыть</router-link>
+                    Обсуждение книги
+                    <router-link :to="'/chatbook/' + bookId">Открыть чат</router-link>
                 </p>
 
 
@@ -64,16 +65,7 @@
 
             </div>
         </div>
-        <div class="toast    show align-items-center text-white bg-danger border-0" v-else role="alert"
-            aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body">
-                    Привет! Вы не авторизованы, по этому не можете писать комментарии.
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
-                    aria-label="Закрыть"></button>
-            </div>
-        </div>
+        <p v-else class="library-state"><router-link to="/login">Войдите</router-link>, чтобы оставить комментарий.</p>
         <div class="adout_book_title" v-if="filtersComment.length != 0">
             <h2 class="m5-p-b">Комментарий к книге</h2>
             <select class="form-select" v-model="checkComment" aria-label="фильтрация">
@@ -105,11 +97,12 @@ import Message from "../../components/items/Bookadout/Message.vue";
 import InfoItem from "../../components/items/InfoItem.vue";
 import Placeholder from "../../components/items/Placeholder.vue";
 import ButtonGoBack from "../../components/items/ButtonGoBack.vue";
-import imagebook from "../../../static/img/bookimg.png";
+import BookCover from "../../components/items/BookCover.vue";
 import Favorites from "../../../static/img/favorites.png";
 import FavoritesFull from "../../../static/img/favorites-full.png";
 export default {
     components: {
+        BookCover,
         Message,
         Placeholder,
         InfoItem,
@@ -153,7 +146,8 @@ export default {
     },
     data() {
         return {
-            cartArrId: JSON.parse(localStorage.getItem("cartid")) ?? [],
+            cartArrId: [...this.$root.cartArrId],
+            favouriteFull: FavoritesFull,
             bookinfo: {},
             comments: [],
             watchbook: 0,
@@ -161,9 +155,9 @@ export default {
             checkComment: 1,
             bookId: this.$route.params.id,
             startext: null,
-            img: "",
             timeComent: null,
             loadingBool: true,
+            bookError: false,
             update: false,
             errr: false,
             errrDubl: false,
@@ -173,7 +167,7 @@ export default {
     mounted() {
         this.$store.dispatch('AUTH_CHECK');
         this.addwatchbook(+this.bookId);
-        if (this.cartArrId.includes(+this.bookId)) {
+        if (this.cartArrId.some(id => +id === +this.bookId)) {
             this.startext = FavoritesFull;
         } else {
             this.startext = Favorites;
@@ -185,14 +179,12 @@ export default {
 
         this.getcomment();
         getApi(GET_GENRE_BOOK_ID + this.bookId).then((r) => {
+            if (!r.data || !r.data.title) throw new Error("Missing book");
             this.bookinfo = r.data;
             this.loadingBool = false;
-            this.img = this.bookinfo.bookimg
-                ? "/storage/" + this.bookinfo.bookimg
-                : imagebook;
             window.scroll(0, 0);
             this.watchbook = r.watch;
-        });
+        }).catch(() => { this.loadingBool = false; this.bookError = true; });
     },
     methods: {
         closeInfo() {
@@ -248,16 +240,15 @@ export default {
         },
         getcomment() {
             getApi(GET_COMMENT_BOOK_ID + this.bookId).then((r) => {
-                this.comments = r.data;
-
-            });
+                this.comments = Array.isArray(r.data) ? r.data : [];
+            }).catch(() => {});
         },
         btnclickstar() {
-            if (!this.cartArrId.includes(+this.bookId)) {
+            if (!this.cartArrId.some(id => +id === +this.bookId)) {
                 this.cartArrId.push(+this.bookId);
                 this.startext = FavoritesFull;
             } else {
-                this.cartArrId.splice(this.cartArrId.indexOf(+this.bookId), 1);
+                this.cartArrId = this.cartArrId.filter(id => +id !== +this.bookId);
                 this.startext = Favorites;
             }
             this.$root.cartArrId = this.cartArrId;
@@ -267,6 +258,7 @@ export default {
 };
 </script>
 <style  lang='scss'>
+.book-detail { padding-block: 22px 40px; overflow-wrap: anywhere; }
 .FavoritesImg-adout {
     opacity: 0.85;
 
@@ -324,7 +316,7 @@ export default {
         }
 
         h2 {
-            white-space: nowrap;
+            white-space: normal;
             margin: 0;
         }
 
@@ -424,7 +416,7 @@ export default {
         div {
             margin-bottom: 15px;
             display: flex;
-            gap: 10px;
+            gap: 10px; flex-wrap: wrap;
         }
 
         p {
@@ -446,15 +438,15 @@ export default {
     }
 
     &_img {
-        height: 500px;
+        width: min(100%, 270px); aspect-ratio: 3 / 4; flex-shrink: 0; border-radius: 12px; box-shadow: 0 4px 14px #203b3118; overflow: hidden;
 
         @media (max-width: 700px) {
-            width: 80%;
-            height: auto;
+            width: min(75%, 240px);
+            height: auto; margin-inline: auto;
         }
 
         img {
-            height: 100%;
+            width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; background: #e8eee6;
 
             @media (max-width: 700px) {
                 width: 100%;

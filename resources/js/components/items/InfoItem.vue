@@ -35,9 +35,9 @@ export default {
   height: 100vh;
   display: flex;
   align-items: center;
-  justify-items: center;
+  justify-content: center; padding: 16px; overflow-y: auto; z-index: 31;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 3;
+  z-index: 31;
   &modal-body {
       p{
           color: red;

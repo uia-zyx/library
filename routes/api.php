@@ -10,22 +10,25 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CollectionController;
-use App\Http\Controllers\EmailController;
-use App\Http\Controllers\ParserController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\WatchBookController;
-Route::get('generate', function (){
-    \Illuminate\Support\Facades\Artisan::call('storage:link');
-
-    echo 'ok';
+Route::get('/healthz', function () {
+    \Illuminate\Support\Facades\DB::select('SELECT 1');
+    return response()->json(['status' => 'ok']);
 });
-
+// Retired unsafe web import and random-data development routes intentionally disabled.
+// Local demo data is supplied by the opt-in DemoCatalogSeeder.
+foreach (['getbookparser', 'setuser', 'setucoment', 'setwath', 'setlike', 'generate'] as $retired) {
+    Route::match(['get', 'post'], '/'.$retired, function () {
+        return response()->json(['error' => 'This unsafe legacy endpoint was retired'], 410);
+    });
+}
 Route::middleware('auth:api')->post('/creatrCollection', [CollectionController::class ,'creatrCollection']);
 Route::middleware('auth:api')->get('/getcollection', [CollectionController::class ,'getCollection']);
 Route::middleware('auth:api')->get('/dellCollection/{id}', [CollectionController::class ,'dellCollection']);
 Route::middleware('auth:api')->get('/deletebooks/{id}', [BookController::class ,'DeleteBooks']);
-Route::post('/login', [AuthController::class ,'login']);
-Route::post('/register', [AuthController::class ,'reg']);
+Route::middleware('throttle:10,1')->post('/login', [AuthController::class ,'login']);
+Route::middleware('throttle:10,1')->post('/register', [AuthController::class ,'reg']);
 Route::middleware('auth:api')->get('/gettokens', [AuthController::class ,'getTokens']);
 Route::middleware('auth:api')->post('/logout', [AuthController::class ,'logout']);
 Route::middleware('auth:api')->get('/authcheck', [AuthController::class ,'authCheck']);
@@ -36,11 +39,6 @@ Route::middleware('auth:api')->post('/creategenre', [BookController::class ,'cre
 Route::middleware('auth:api')->post('/createbook', [BookController::class ,'createbook']);
 Route::middleware('auth:api')->post('/createstatus', [BookController::class ,'createstatus']);
 
-Route::post('/getbookparser', [ParserController::class ,'getBookParser']);
-Route::get('/setuser', [ParserController::class ,'setuser']);
-Route::get('/setucoment', [ParserController::class ,'setucoment']);
-Route::get('/setwath', [ParserController::class ,'setWath']);
-Route::get('/setlike', [ParserController::class ,'setLike']);
 
 
 
@@ -63,10 +61,9 @@ Route::middleware('auth:api')->get('/getuser/{id}', [UserController::class ,'get
 Route::middleware('auth:api')->get('/getmessages/{id}', [ChatController::class ,'getmessages']);
 Route::middleware('auth:api')->post('/addmessage', [ChatController::class ,'addmessage']);
 Route::middleware('auth:api')->post('/updatacommentadmin', [CommentController::class ,'UpdataCommentAdmin']);
-Route::post('/createaction', [ActionController::class ,'createaction']);
+Route::middleware('auth:api')->post('/createaction', [ActionController::class ,'createaction']);
 Route::get('/getaction', [ActionController::class ,'geteaction']);
 Route::get('/getactionid/{id}', [ActionController::class ,'getActionId']);
-Route::get('/fffffffff', [ProgressController::class ,'fdssssdsds']);
 
 Route::middleware('auth:api')->get('/addwatchbook/{id}', [WatchBookController::class ,'addwatchBook']);
 Route::middleware('auth:api')->get('/award/{id}', [ProgressController::class ,'Award']);
@@ -78,3 +75,5 @@ Route::get('/readbook/{id}', [BookController::class ,'read']);
 Route::get('/sdfvsdfdsvfdscfdsvfsdvfdvfvdsfsds/{id}', [AuthController::class ,'verification']);
 
 Route:: post('/tokenupdate', [AuthController::class ,'tokenUpdate']);
+
+Route::fallback(function () { return response()->json(['error' => 'Not found'], 404); });

@@ -1,174 +1,51 @@
-<template >
-    <Placeholder v-if="loadingBool" />
-    <div class="loading"></div>
-    <main>
-        <h2 class="m5-l-r logo t-mt-35" style="font-size:48px">Поиск</h2>
-        <div class="searchbook ">
-            <div class="searchbook_content m5-l-r">
-                <h4 class="">Что хотите найти ?</h4>
-                <div class="inputsearchbook">
-                    <input type="text" class="form-control" id="searchbook" v-model="search" placeholder="поиск книг..."
-                        @keyup.enter="setSearch()" />
-                    <button class="btn" id="searchbookclick" @click="setSearch()">
-                        поиск
-                    </button>
-                </div>
-                <h1 class="m5-l-r name_ganr" style="font-size: 3rem"></h1>
-                <div class="book_genres_content">
-                    <div class="book_genres_content_item ">
-                        <div class="d-flex align-items-center ">
-                            <div>
-                                <h3 v-if="books.length != 0">Результаты поиска</h3>
-                                <h5 class="searchbookText">
-                                    По запросу <b>{{ $route.query.query }}</b>, {{ countBook }}.
-                                    <img class="not_searchbook_bad" v-if="books.length == 0"
-                                        src="../../../static/img/sad.png" />
-                                </h5>
-                            </div>
-                        </div>
-                        <div class="books searcbook  ">
-                            <Book :item="item" v-for="(item ) in books" :key="item.id" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<template>
+    <main class="page-width catalogue-page">
+        <p class="eyebrow">КАТАЛОГ</p><h1 class="page-heading">Поиск книг</h1>
+        <form class="catalogue-search" @submit.prevent="setSearch">
+            <label class="visually-hidden" for="searchbook">Название, автор или жанр</label>
+            <input id="searchbook" type="search" v-model="search" placeholder="Название, автор или жанр" />
+            <button type="submit" class="btn book_button_grean">Найти</button>
+        </form>
+        <p v-if="loadingBool" class="library-state" role="status">Ищем книги…</p>
+        <div v-else-if="error" class="library-state" role="alert">Поиск недоступен. <button class="btn book_button_grean" @click="getBook">Повторить</button></div>
+        <template v-else>
+            <div class="section-title home-section"><h2>Результаты поиска</h2><span aria-live="polite">{{ books.length }} найдено</span></div>
+            <div v-if="books.length" class="books"><Book :item="item" v-for="item in books" :key="item.id" /></div>
+            <p v-else class="library-state">По вашему запросу ничего не найдено. Попробуйте другое название или автора.</p>
+        </template>
     </main>
 </template>
 <script>
 import { getApi, SEARCH_BOOK } from "../../api-routes";
-import Placeholder from "../../components/items/Placeholder.vue";
 import Book from "../../components/items/Book.vue";
-
 export default {
-    components: {
-        Book,
-        Placeholder,
-    },
-    data() {
-        return {
-            search: this.$route.query.query ?? "",
-            books: [],
-            loadingBool: true,
-        };
-    },
-    mounted() {
-        this.getBook();
-    },
+    components: { Book },
+    data() { return { search: String(this.$route.query.query ?? ''), books: [], loadingBool: true, error: false, requestId: 0 }; },
+    watch: { '$route.query.query'(value) { if (this.$route.name !== 'Search') return; this.search = String(value ?? ''); this.getBook(); } },
+    mounted() { this.getBook(); },
+    beforeUnmount() { this.requestId++; },
     methods: {
         setSearch() {
-            this.$router.push("/search?query=" + this.search);
-            this.getBook();
+            const query = this.search.trim();
+            if (query === String(this.$route.query.query ?? '')) this.getBook();
+            else this.$router.push({ name: 'Search', query: { query } });
         },
-        getBook() {
-            getApi(SEARCH_BOOK + this.search).then((r) => {
-                this.books = r.data;
-                this.loadingBool = false;
-            }).catch(r => this.getBook());
-        },
-    },
-    computed: {
-        countBook() {
-            if (this.books.length == 0) {
-                return "книг не найдено";
-            } else if (this.books.length == 1) {
-                return "Найдено " + this.books.length + " книга";
-            } else if (this.books.length < 5) {
-                return "Найдено " + this.books.length + " книги";
-            } else if (this.books.length > 4) {
-                return "Найдено " + this.books.length + " книг";
-            }
+        async getBook() {
+            const id = ++this.requestId, query = this.search;
+            this.loadingBool = true; this.error = false;
+            try {
+                const r = await getApi(SEARCH_BOOK + encodeURIComponent(query));
+                if (!Array.isArray(r.data)) throw new Error('Invalid results');
+                if (id === this.requestId) this.books = r.data;
+            } catch (_) { if (id === this.requestId) this.error = true; }
+            finally { if (id === this.requestId) this.loadingBool = false; }
         },
     },
 };
 </script>
-<style lang='scss' scoped >
-main {
-    margin-bottom: auto;
-}
-
-.book_genres_content {
-    padding-bottom: 40px;
-}
-
-.not_searchbook_bad {
-    width: 50px;
-
-
-}
-
-.searchbook {
-
-    padding-bottom: 70px;
-
-    &Text {
-        font-size: 1rem;
-
-
-    }
-
-    &_content {
-
-        background: #21231e;
-        padding: 20px;
-        border-radius: 10px;
-        color: white;
-
-        p {
-            margin-top: 5px;
-            font-size: 1.2rem;
-        }
-
-        h3 {
-            color: white;
-            font-size: 2rem;
-        }
-    }
-}
-
-.searchbook_content .searchbook_content h4 {
-    color: white;
-}
-
-.searcbook {
-    color: rgb(0, 0, 0);
-}
-
-.inputsearchbook {
-    margin-top: 15px;
-    display: flex;
-    align-items: center;
-    height: 50px;
-    overflow: hidden;
-
-    button {
-        border: none;
-        background: none;
-        font-size: 1.1rem;
-        cursor: pointer;
-        height: 100%;
-        border-radius: 0 5px 5px 0;
-        background: #e6520e;
-        padding: 4px 30px;
-        color: white;
-        margin: 0;
-    }
-
-    input {
-        width: 600px;
-        height: 100%;
-        border-radius: 5px 0 0 5px;
-        border: white solid 2px;
-        color: white;
-        padding: 0 5px;
-        background: #ffffff1f;
-        transition: 0.4s;
-
-        &::placeholder {
-            font-family: 'ml';
-            color: rgba(255, 255, 255, 0.5);
-            font-size: 1rem;
-        }
-    }
+<style lang="scss">
+.catalogue-search { display: flex; gap: 8px; background: #fff; padding: 9px; border: 1px solid #dfe6dc; border-radius: 12px; max-width: 720px;
+    input { flex: 1; min-width: 0; border: 0; padding: 8px; color: #233b30; }
+    button { font-size: .9rem; padding: 8px 18px; border-radius: 8px; }
 }
 </style>

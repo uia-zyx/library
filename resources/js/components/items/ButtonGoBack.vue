@@ -1,15 +1,2 @@
-<template  >
-<img src="../../../static/img/logout.png"  @click="$router.back()" class="btn-img-pointer cursorPointer m7-p-b   " height="50" alt="" srcset="" />
-</template>
-<script>
-export default {};
-</script>
-<style >
-.cursorPointer{
-    cursor: pointer;
-}
-.btn-img-pointer{
-
-     filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.096) );
-}
-</style>
+<template><button type="button" class="back-button" @click="$router.back()">← Назад</button></template>
+<style lang="scss">.back-button { display: inline-flex; gap: 5px; background: #fff; color: #305b43; border: 1px solid #dfe7df; border-radius: 8px; padding: 8px 12px; margin-block: 8px; font-size: .85rem; }</style>

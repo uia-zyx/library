@@ -18,9 +18,9 @@ class BookPreviewResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'bookimg' => $this->bookimg,
-            'genre' => $this->getGenre->genre,
-            'genrename' => $this->getGenre->genrename,
-            'status' => $this->grtStatus->status,
+            'genre' => optional($this->getGenre)->genre,
+            'genrename' => optional($this->getGenre)->genrename,
+            'status' => optional($this->grtStatus)->status,
             'reting' => $this->reting,
         ];
     }

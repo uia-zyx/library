@@ -1,76 +1,24 @@
-<template >
-  <div class="action" >
-    <div>
-      <h2 class="actiontitle">{{ item.title_action }}</h2>
-      <router-link :to="`/action/${item.id}`" class="btn btn-secondary"
-        >подробнее</router-link
-      >
-    </div>
-    <img :src="img" alt="" />
-  </div>
+<template>
+    <router-link :to="'/action/' + item.id" class="action-card">
+        <img :src="img" alt="" loading="lazy" @error="fallback = true" />
+        <div class="action-caption"><h3>{{ item.title_action }}</h3><span>Подробнее →</span></div>
+    </router-link>
 </template>
 <script>
-
 import fonaction from "../../../static/img/fonaction.jpg";
-
-fonaction.jpg;
 export default {
-  props: ["item"],
-  data() {
-    return {
-      img:  this.item.img_action ?'/storage/'+this.item.img_action : fonaction
-    };
-  },
+    props: ["item"],
+    data() { return { fallback: false }; },
+    computed: { img() { return this.item.img_action && !this.fallback ? '/storage/' + this.item.img_action : fonaction; } }
 };
 </script>
 <style lang="scss">
-.action {
-  height: 100%;
-  overflow: hidden;
-  margin: 0 5px;
-  border-radius: 10px;
-  max-width: 300px;
-  position: relative;
-  scroll-snap-align: start;
-  div {
-    position: absolute;
-    background: rgba(0, 0, 0, 0.5);
-
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    pointer-events: none;
-    z-index: 2;
-    a {
-      font-family: "mm";
-      height: 20%;
-      pointer-events: stroke;
-      &:hover {
-        color: #ffffff;
-        background: #6c757da1;
-      }
-    }
-    h2 {
-      color: white;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      text-shadow: rgba(255, 255, 255, 0.308) 0 0 20px;
-      text-align: center;
-      font-size: 1.2rem;
-      height: 80%;
-    }
-  }
-  img {
-    z-index: 1;
-    position: relative;
-    height: 100%;
-    transition: 0.7s;
-    &:hover {
-      transform: scale(1.2);
-    }
-  }
+.action-card { position: relative; display: block; flex: 0 0 min(290px, 80%); aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; text-decoration: none; color: white; background: #234838; scroll-snap-align: start;
+    img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    &:hover { color: white; }
+}
+.action-caption { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: end; padding: 17px; background: linear-gradient(transparent 8%, #0d2f29dd); color: white;
+    h3 { font: 1rem mb,sans-serif; overflow-wrap: anywhere; }
+    span { font-size: .78rem; color: #d8e6d9; }
 }
 </style>

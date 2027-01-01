@@ -221,9 +221,7 @@ export default {
     z-index: -2;
   }
   &twinkling {
-    background: transparent
-      url(http://www.script-tutorials.com/demos/360/images/twinkling.png) repeat
-      top center;
+    background: radial-gradient(circle at center, #ffffff22 0 1px, transparent 2px) repeat top center / 43px 43px;
     z-index: -1;
     -moz-animation: move-twink-back 200s linear infinite;
     -ms-animation: move-twink-back 200s linear infinite;

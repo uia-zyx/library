@@ -1,23 +1,14 @@
-<template>
-    <router-view></router-view>
-</template>
-
+<template><router-view></router-view></template>
 <script>
 export default {
     data() {
-        return {
-            cartArrId: [],
-        };
+        let saved = [];
+        try {
+            const value = JSON.parse(localStorage.getItem('cartid'));
+            if (Array.isArray(value)) saved = value;
+        } catch (_) { /* Invalid old preferences should not block startup. */ }
+        return { cartArrId: saved };
     },
-    mounted() {
-        //this.$store.getters.getprofile.first_name;
-        this.$store.dispatch('GET_API_AWARDS');
-        this.cartArrId = JSON.parse(localStorage.getItem("cartid"))
-            ? JSON.parse(localStorage.getItem("cartid"))
-            : [];
-    },
+    mounted() { this.$store.dispatch('GET_API_AWARDS'); }
 };
 </script>
-
-<style >
-</style>

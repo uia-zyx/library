@@ -2,235 +2,233 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\URL;
 use App\Http\Resources\BookAboutResource;
-use App\Http\Resources\BookPreviewPaginateResource;
-use App\Http\Resources\BookPreviewPaginResource;
-use App\Http\Resources\BookPreviewResource;
 use App\Models\Book;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Auth;
-use Mockery\Undefined;
 use ZipArchive;
 
 class BookController extends Controller
 {
-    function  search()
+    private function admin(): void
     {
-        $search = $_GET['query'];
+        abort_unless(Auth::user() && Auth::user()->user && Auth::user()->user->role === 'admin', 403);
+    }
 
-        if ($search != null) {
-            $books = DB::table('books')->orWhere('title', 'like', '%' . $search . '%')
-                ->orWhere('title', 'like', '%' . $search . '%')
-                ->orWhere('author', 'like', '%' . $search . '%')
-                ->orWhere('release', 'like', '%' . $search . '%')
-                ->rightJoin('genres', 'books.genre_book_id', '=', 'genres.id')
-                ->rightJoin('book_status', 'books.book_status_id', '=', 'book_status.id')
-                ->orWhere('genres.genrename', 'like', '%' . $search . '%')
-                ->select('books.id', 'books.title', 'books.bookimg', 'books.reting', 'books.author', 'books.release', 'genres.genrename', 'book_status.status')->orderBy('id', 'desc')->limit(100)->get();
-            return response()->json(['data' => $books, 200]);
+    private function listQuery()
+    {
+        return DB::table('books')->leftJoin('genres', 'books.genre_book_id', '=', 'genres.id')
+            ->leftJoin('book_status', 'books.book_status_id', '=', 'book_status.id')
+            ->select('books.id', 'books.title', 'books.bookimg', 'books.reting', 'books.author', 'books.release', 'genres.genre', 'genres.genrename', 'book_status.status');
+    }
+
+    public function search(Request $request)
+    {
+        $data = $request->validate(['query' => 'nullable|string|max:200']);
+        $search = trim($data['query'] ?? '');
+        if ($search === '') {
+            return response()->json(['data' => []]);
         }
-
-        return response()->json(['data' => [], 200]);
-    }
-    function getgenres()
-    {
-        $genres = DB::table('genres')->select('genre', 'id', 'genrename')->get()->values();
-        return response()->json(['data' => $genres], 200);
-    }
-    function getgenre($genre)
-    {
-        $genres = DB::table('genres')->where('genres.genre', '=', $genre)->select('genre', 'id', 'genrename')->first();
-        return response()->json(['data' => $genres], 200);
+        $pattern = '%'.$search.'%';
+        $books = $this->listQuery()->where(function ($query) use ($pattern) {
+            $query->where('books.title', 'like', $pattern)->orWhere('books.author', 'like', $pattern)
+                ->orWhere('books.release', 'like', $pattern)->orWhere('genres.genrename', 'like', $pattern);
+        })->orderByDesc('books.id')->limit(100)->get();
+        return response()->json(['data' => $books]);
     }
 
-    function creategenre(Request $request)
+    public function getgenres()
     {
-        if (!Auth::user()->user->role == 'admin') {
-            return response()->json([
-                'error' => [
-                    'code' => 401,
-                    'message' => 'not admin',
-                ]
-            ], 401);
+        return response()->json(['data' => DB::table('genres')->select('genre', 'id', 'genrename')->get()]);
+    }
+
+    public function getgenre($genre)
+    {
+        $row = DB::table('genres')->where('genre', $genre)->select('genre', 'id', 'genrename')->first();
+        return $row ? response()->json(['data' => $row]) : response()->json(['error' => 'Genre not found'], 404);
+    }
+
+    public function creategenre(Request $request)
+    {
+        $this->admin();
+        $validator = Validator::make($request->all(), ['genre' => 'required|string|max:100|unique:genres', 'genrename' => 'required|string|max:100']);
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors()], 422);
         }
-        $valide = Validator::make($request->all(), ['genre' => 'required|max:100|unique:genres',]);
+        DB::table('genres')->insert($validator->validated());
+        return response()->noContent();
+    }
 
-        if ($valide->fails()) {
-            return response()->json(['error' => $valide->errors()], 422);
+    public function createstatus(Request $request)
+    {
+        $this->admin();
+        $validator = Validator::make($request->all(), ['status' => 'required|string|max:100|unique:book_status']);
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors()], 422);
         }
-        DB::table('genres')->insert($request->all());
-        return response()->json(null, 204);
+        DB::table('book_status')->insert($validator->validated());
+        return response()->noContent();
     }
 
-
-
-    function createstatus(Request $request)
+    public function getStatus()
     {
-        if (!Auth::user()->user->role == 'admin') {
-            return response()->json([
-                'error' => [
-                    'code' => 401,
-                    'message' => 'not admin',
-                ]
-            ], 401);
+        return response()->json(['data' => DB::table('book_status')->get()]);
+    }
+
+    public function getbookid($bookid)
+    {
+        $book = Book::find($bookid);
+        if (!$book) {
+            return response()->json(['error' => 'Book not found'], 404);
         }
+        return response()->json(['data' => BookAboutResource::make($book), 'watch' => DB::table('watchbooks')->where('watch_book_id', $bookid)->count()]);
+    }
 
-        $valide = Validator::make($request->all(), ['status' => 'required|max:100|unique:book_status',]);
+    private function bookRules(bool $update): array
+    {
+        $required = $update ? 'sometimes|required' : 'required';
+        return [
+            'title' => $required.'|string|max:255', 'author' => $required.'|string|max:255',
+            'description' => 'nullable|string|max:50000',
+            'genre_book_id' => 'nullable|integer|exists:genres,id', 'book_status_id' => 'nullable|integer|exists:book_status,id',
+            'reting' => 'nullable|numeric|min:0|max:5', 'release' => 'nullable|string|max:100',
+            'bookimg' => 'nullable|file|mimes:jpeg,jpg,png,gif,webp|max:4096',
+            'bookurl' => 'nullable|file|mimes:zip|max:20480',
+        ];
+    }
 
-        if ($valide->fails()) {
-            return response()->json(['error' => $valide->errors()], 422);
+    private function bookData(Request $request, array $data): array
+    {
+        unset($data['bookimg'], $data['bookurl']);
+        foreach (['bookimg' => 'public/images', 'bookurl' => 'public/path'] as $field => $dir) {
+            if ($request->hasFile($field)) {
+                $data[$field] = $request->file($field)->store($dir);
+            }
         }
-        DB::table('book_status')->insert($request->all());
-        return response()->json(null, 204);
+        return $data;
     }
 
-    function getStatus()
+    public function createbook(Request $request)
     {
-        $status = DB::table('book_status')->get();
-        return response()->json(['data' => $status], 200);
-    }
-    function getbookid($bookid)
-    {
-
-        return response()->json([
-            'data' => BookAboutResource::make(Book::find((int)$bookid)),
-            'watch' => DB::table('watchbooks')->where('watch_book_id', '=', $bookid)->get()->count()
-        ], 200);
-    }
-
-    function createbook(Request $request)
-    {
-        if (!Auth::user()->user->role == 'admin') {
-            return response()->json([
-                'error' => [
-                    'code' => 401,
-                    'message' => 'not admin',
-                ]
-            ], 401);
+        $this->admin();
+        $validator = Validator::make($request->all(), $this->bookRules(false));
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors()], 422);
         }
+        Book::create($this->bookData($request, $validator->validated()));
+        return response()->noContent();
+    }
 
-        $valide = Validator::make($request->all(), [
-            'title' => 'required',
-            'description' => 'required|',
-            'genre_book_id' => 'required|',
-        ]);
-        if ($valide->fails()) {
-            return response()->json(['error' => $valide->errors()], 422);
+    public function getgenrebooks($genreid)
+    {
+        $books = $this->listQuery()->where('genres.genre', $genreid)->orderByDesc('books.reting')->paginate(30);
+        return response()->json(['data' => $books]);
+    }
+
+    public function getnewbooks()
+    {
+        return response()->json(['data' => BookAboutResource::collection(Book::orderByDesc('id')->limit(30)->get())]);
+    }
+
+    public function getpopularbooks()
+    {
+        return response()->json(['data' => BookAboutResource::collection(Book::orderByDesc('reting')->orderByDesc('id')->limit(30)->get())]);
+    }
+
+    private function storedBook($id)
+    {
+        $book = Book::find($id);
+        if (!$book || !$book->bookurl || !preg_match('~^public/[a-zA-Z0-9._/-]+$~D', $book->bookurl) || strpos($book->bookurl, '..') !== false || !Storage::exists($book->bookurl)) {
+            return null;
         }
-        $bookimg = $request->bookimg ? $request->file('bookimg')->store('public/images')   : null;
-        $bookurl = $request->bookurl ?    $request->file('bookurl')->store('public/path') : null;
-
-        DB::table('books')->insert([
-            'title' => $request->title,
-            'description' => $request->description,
-            'genre_book_id' => $request->genre_book_id,
-            'book_status_id' => $request->book_status_id,
-            'bookimg' =>   $bookimg,
-            'bookurl' =>   $bookurl,
-            'reting' => $request->reting,
-            'release' => $request->release,
-            'author' => $request->author,
-        ]);
-        return response()->json(null, 204);
+        return $book->bookurl;
     }
 
-    function getgenrebooks($genreid)
+    public function doumlonddook($id)
     {
-        $genres = DB::table('books')->rightJoin('genres', 'books.genre_book_id', '=', 'genres.id')
-            ->rightJoin('book_status', 'books.book_status_id', '=', 'book_status.id')
-            ->where('genres.genre', '=', $genreid)
-            ->select('books.id', 'books.title', 'books.bookimg', 'books.reting', 'books.author', 'books.release', 'genres.genre', 'book_status.status');
+        $path = $this->storedBook($id);
+        return $path ? Storage::download($path) : response()->json(['error' => 'Book file not found'], 404);
+    }
 
-        $genresdaat =    $genres->orderBy('reting', 'desc')->paginate(30);
-
-        return response()->json([
-            'data' => $genresdaat
-        ], 200);
-    }
-    function getnewbooks()
+    public function read($id)
     {
-        return response()->json(['data' => BookAboutResource::collection(Book::inRandomOrder()->orderBy('id', 'desc')->limit(30)->get())], 200);
-    }
-    function getpopularbooks()
-    {
-        return response()->json(['data' => BookAboutResource::collection(Book::orderBy('reting', 'desc')->limit(30)->get())], 200);
-    }
-    function doumlonddook($id)
-    {
-        $book = DB::table('books')->find($id);
-        if (is_null($book->bookurl)) {
-            return;
+        $path = $this->storedBook($id);
+        if (!$path) {
+            return response()->json(['error' => 'Book file not found'], 404);
         }
-        return Storage::download($book->bookurl);
-    }
-    function read($id)
-    {
-        $book = DB::table('books')->find($id);
-        $zip = new ZipArchive;
-        if ($zip->open('./storage/' . $book->bookurl) === TRUE) {
-            return response()->json(['data' => mb_convert_encoding($zip->getFromIndex(0), "utf-8", "windows-1251")], 200);
-        } else {
-            echo 'ошибка';
+        $zip = new ZipArchive();
+        if ($zip->open(Storage::path($path)) !== true) {
+            return response()->json(['error' => 'Unsupported book file'], 422);
+        }
+        try {
+            // Avoid decompressing an arbitrary archive or binary files. The
+            // reader only displays bounded UTF-8/CP1251 plain text (TXT/FB2).
+            for ($i = 0; $i < min($zip->numFiles, 100); $i++) {
+                $entry = $zip->statIndex($i);
+                if (!$entry || !preg_match('/\.(txt|fb2)$/iD', $entry['name'])) {
+                    continue;
+                }
+                if ($entry['size'] > 5 * 1024 * 1024) {
+                    return response()->json(['error' => 'Book text is too large'], 422);
+                }
+                $content = $zip->getFromIndex($i, 5 * 1024 * 1024 + 1);
+                if (!is_string($content)) {
+                    continue;
+                }
+                if (strlen($content) > 5 * 1024 * 1024) {
+                    return response()->json(['error' => 'Book text is too large'], 422);
+                }
+                if (!mb_check_encoding($content, 'UTF-8')) {
+                    $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1251');
+                }
+                if (preg_match('/\.fb2$/iD', $entry['name'])) {
+                    $content = preg_replace('/<\/(p|title|section)>/i', "\n", $content);
+                    $content = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_XML1, 'UTF-8');
+                }
+                return response()->json(['data' => str_replace(["\r\n", "\r"], "\n", (substr($content, 0, 3) === "\xEF\xBB\xBF" ? substr($content, 3) : $content))]);
+            }
+            return response()->json(['error' => 'No readable text in archive'], 422);
+        } finally {
+            $zip->close();
         }
     }
 
-
-    function DeleteBooks($id)
+    public function DeleteBooks($id)
     {
-        if (!Auth::user()->user->role == 'admin') {
-            return response()->json([
-                'error' => [
-                    'code' => 401,
-                    'message' => 'not admin',
-                ]
-            ], 401);
-        }
-        DB::table('books')->delete($id);
-        return response()->json(null, 204);
+        $this->admin();
+        return Book::whereKey($id)->delete() ? response()->noContent() : response()->json(['error' => 'Book not found'], 404);
     }
-
 
     public function Update(Request $request)
     {
-
-        if (request()->hasFile('bookimg')) {
-            $request->bookimg = $request->bookimg ? $request->file('bookimg')->store('public/images')   : null;
-        } else {
-            $request->bookimg  = null;
+        $this->admin();
+        $validator = Validator::make($request->all(), ['id' => 'required|integer|exists:books,id'] + $this->bookRules(true));
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors()], 422);
         }
-        if (request()->hasFile('bookurl')) {
-            $request->bookurl = $request->bookurl ?    $request->file('bookurl')->store('public/path') : null;
-        } else {
-            $request->bookurl  = null;
-        }
-        Book::where('id', '=', $request->id)->first()->edit($request);
-        return response()->json(null, 204);
+        $data = $this->bookData($request, $validator->validated());
+        $book = Book::findOrFail($data['id']);
+        unset($data['id']);
+        $book->update($data);
+        return response()->noContent();
     }
 
-
-
-
-
-
-
-    function getbooksFilter($flter)
+    public function getbooksFilter($filter)
     {
-
-        if ($flter == 'new') {
-            return response()->json(['data' => BookAboutResource::collection(Book::orderBy('id', 'desc')->limit(30)->get())], 200);
+        if ($filter === 'new') {
+            return $this->getnewbooks();
         }
-        if ($flter == 'popular') {
-            return response()->json(['data' => BookAboutResource::collection(Book::orderBy('reting', 'desc')->limit(30)->get())], 200);
+        if ($filter === 'popular') {
+            return $this->getpopularbooks();
         }
-        if ($flter == 'topview') {
-
-
-            return   '';
-            // return response()->json(['data' => BookAboutResource::collection(null)], 200);
+        if ($filter === 'topview') {
+            $views = DB::table('watchbooks')->selectRaw('watch_book_id, COUNT(*) AS views')->groupBy('watch_book_id');
+            $books = Book::query()->leftJoinSub($views, 'views', 'books.id', '=', 'views.watch_book_id')->select('books.*')->orderByRaw('COALESCE(views.views, 0) DESC')->orderByDesc('books.id')->limit(30)->get();
+            return response()->json(['data' => BookAboutResource::collection($books)]);
         }
+        return response()->json(['error' => 'Unknown filter'], 404);
     }
 }

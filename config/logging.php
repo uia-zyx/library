@@ -72,6 +72,14 @@ return [
             ],
         ],
 
+        // Local passwordless demo email only; never included in public assets.
+        'library_mail' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/library-mail.log'),
+            'level' => 'debug',
+            'permission' => 0600,
+        ],
+
         'stderr' => [
             'driver' => 'monolog',
             'handler' => StreamHandler::class,

@@ -1,8 +1,8 @@
 <template>
     <div class="TokenСard bg-dark">
         <div class="TokenСardImgs">
-            <img :src="`https://flagcdn.com/${item.flagimg.toLocaleLowerCase()}.svg`"  v-if="item.flagimg.length!=0"  alt="" :key="Math.random() * 100">
-            <img :src="deviceimg"  v-if="deviceimg!=0" :key="Math.random() * 100" alt="">
+            <span v-if="item.flagimg" class="country-code">{{ String(item.flagimg).toUpperCase() }}</span>
+            <img :src="deviceimg"  v-if="deviceimg!=0" alt="">
         </div>
         <div class="imgwhate"></div>
         <div class="TokenСardText">
@@ -77,6 +77,7 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
+.country-code { color: white; font: 1rem mb,sans-serif; align-self: center; padding: 8px; border: 1px solid #ffffff50; border-radius: 6px; }
 .imgwhate {
     position: absolute;
     left: 0;

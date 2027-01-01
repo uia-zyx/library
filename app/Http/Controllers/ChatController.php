@@ -11,6 +11,7 @@ class ChatController extends Controller
     function addmessage(Request $request)
     {
 
+        $request->validate(['book_id' => 'required|integer|exists:books,id', 'messages' => 'required|string|max:5000']);
         DB::table('chat_books')->insert([
             'user_id' => Auth::user()->user_token_id,
             'book_id' => $request->book_id,
@@ -22,8 +23,8 @@ class ChatController extends Controller
     }
     function getmessages($id)
     {
-        $messages = DB::table('chat_books')->rightJoin('users', 'chat_books.user_id', '=', 'users.id')
-            ->where('chat_books.book_id', '=', $id)
+        $messages = DB::table('chat_books')->join('users', 'chat_books.user_id', '=', 'users.id')
+            ->where('chat_books.book_id', '=', $id)->where('chat_books.del', false)
             ->select('chat_books.id', 'chat_books.book_id','chat_books.id', 'chat_books.messages', 'chat_books.date','users.first_name', 'users.id', 'users.last_name', 'chat_books.created_at')->orderBy('chat_books.id')->limit(100)->get();
         return response()->json(['data' => $messages,'author'=>Auth::user()->user_token_id], 200);
     }

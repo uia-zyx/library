@@ -1,408 +1,79 @@
 <template>
-    <div class="site-noise"></div>
-    <header class="header_menu" v-show="$route.name != 'NotFound' && $route.name != 'Admin'">
-        <img id="menu_next" src="../../static/img/next.png" alt="" />
-        <div class="menu m5-l-r">
-            <div class="menu_item">
-                <router-link to="/" class="logo"> Library </router-link>
-            </div>
-            <div class="menu_item">
-                <router-link to="/books">Книги</router-link>
-                <router-link to="/search?query=">Поиск</router-link>
-                <router-link to="/profile">Личный кабинет</router-link>
-                <div class="menu_item_cart">
-                    <router-link to="/favourites">Избраное</router-link>
-                    <p :style="{ backgroundColor: couterCartBacground }" id="cartidlenthe">
-                        {{ $root.cartArrId.length }}
-                    </p>
+    <div class="library-shell">
+        <header class="header_menu">
+            <nav class="library-nav page-width" aria-label="Основная навигация">
+                <router-link to="/" class="library-brand"><img src="../../static/img/logo.png" alt="" /><span>Library<small>Электронная библиотека</small></span></router-link>
+                <div class="library-nav-links">
+                    <router-link to="/" exact-active-class="nav-selected">Главная</router-link>
+                    <router-link to="/books" :class="{ 'nav-selected': ['Books','Ganre','Bookadout','Action'].includes($route.name) }">Книги</router-link>
+                    <router-link to="/search" active-class="nav-selected">Поиск</router-link>
+                    <router-link to="/favourites" active-class="nav-selected">Избранное <span class="nav-count">{{ $root.cartArrId.length }}</span></router-link>
+                    <router-link class="nav-account" to="/profile">Личный кабинет</router-link>
                 </div>
-            </div>
-        </div>
-    </header>
-    <div class="cntmain">
-        <router-view></router-view>
-        <div v-if="!($route.name == 'NotFound' || $route.name == 'ChatBook')"
-            class="container-fluid footer-bottun bg-dark">
-            <footer class="
-          d-flex
-          flex-wrap
-          justify-content-between
-          align-items-center
-          py-3
-          m5-l-r
-        ">
-                <p class="col-md-4 mb-0 text-light">© 2022 kursk-library.ru</p>
-                <router-link to="/" class="
-            col-md-4
-            d-flex
-            align-items-center
-            justify-content-center
-            mb-3 mb-md-0
-            me-md-auto
-            link-dark
-            text-decoration-none
-          ">
-                    <img class="bi me-2" height="40" src="../../static/img/logo.png" />
-                </router-link>
-                <ul class="nav col-md-4 justify-content-end">
-                    <li class="nav-item">
-                        <router-link to="/" class="nav-link px-2 text-light">Home</router-link>
-                    </li>
-                    <li class="nav-item">
-                        <router-link to="/books" class="nav-link px-2 text-light">Books</router-link>
-                    </li>
-                    <li class="nav-item">
-                        <router-link to="/profile" class="nav-link px-2 text-light">Personal account</router-link>
-                    </li>
-                    <li class="nav-item">
-                        <router-link to="/favourites" class="nav-link px-2 text-light">Favourites</router-link>
-                    </li>
-                    <li class="nav-item">
-                        <router-link to="/about" class="nav-link px-2 text-light">About</router-link>
-                    </li>
-                </ul>
+            </nav>
+        </header>
+        <div class="cntmain">
+            <router-view></router-view>
+            <footer class="library-footer" v-if="$route.name !== 'ChatBook'">
+                <div class="page-width footer-content">
+                    <router-link to="/" class="footer-brand">Library</router-link>
+                    <span>Электронная библиотека</span>
+                    <router-link to="/about">О проекте</router-link>
+                </div>
             </footer>
         </div>
-    </div>
-    <div class="menumobile">
-        <router-link to="/" class="menumobileItem" :class="{ active_menu: $route.path == '/' }" @click="vdr()">
-            <img src="../../static/img/home.png" alt="" />
-        </router-link>
-        <router-link to="/books" class="menumobileItem" :class="{ active_menu: $route.path == '/books' }"
-            @click="vdr()">
-            <img src="../../static/img/books-stack-of-three.png" alt="" />
-        </router-link>
-
-        <router-link to="/search?query=" class="menumobileItem" :class="{ active_menu: $route.path == '/search' }"
-            @click="vdr()">
-            <img src="../../static/img/search.png" alt="" />
-        </router-link>
-
-        <router-link to="/profile" class="menumobileItem" :class="{ active_menu: $route.meta.name == 'profile' }"
-            @click="vdr()">
-            <img src="../../static/img/profile.png" alt="" />
-        </router-link>
-
-        <router-link to="/favourites" class="menumobileItem" :class="{ active_menu: $route.path == '/favourites' }"
-            @click="vdr()">
-            <img src="../../static/img/favorites.png" alt="" />
-            <p class="itemfolover" :style="{ backgroundColor: couterCartBacground }">
-                {{ $root.cartArrId.length }}
-            </p>
-        </router-link>
+        <nav class="menumobile" aria-label="Мобильная навигация">
+            <router-link to="/" class="menumobileItem" exact-active-class="active_menu"><img src="../../static/img/home.png" alt="" /><span>Главная</span></router-link>
+            <router-link to="/books" class="menumobileItem" :class="{ active_menu: ['Books','Ganre','Bookadout','Action'].includes($route.name) }"><img src="../../static/img/books-stack-of-three.png" alt="" /><span>Книги</span></router-link>
+            <router-link to="/search" class="menumobileItem" active-class="active_menu"><img src="../../static/img/search.png" alt="" /><span>Поиск</span></router-link>
+            <router-link to="/favourites" class="menumobileItem" active-class="active_menu"><img src="../../static/img/favorites.png" alt="" /><span>Избранное</span><span v-if="$root.cartArrId.length" class="itemfolover">{{ $root.cartArrId.length }}</span></router-link>
+            <router-link to="/profile" class="menumobileItem" :class="{ active_menu: $route.meta.name === 'profile' }"><img src="../../static/img/profile.png" alt="" /><span>Профиль</span></router-link>
+        </nav>
     </div>
 </template>
-
-<script>
-
-export default {
-    computed: {
-        couterCartBacground() {
-            if (this.$root.cartArrId.length == 0) {
-                return "#4682B4";
-            } else if (
-                this.$root.cartArrId.length > 0 &&
-                this.$root.cartArrId.length < 5
-            ) {
-                return "#FF8C00";
-            } else if (
-                this.$root.cartArrId.length > 4 &&
-                this.$root.cartArrId.length < 10
-            ) {
-                return "#DC143C";
-            } else {
-                return "#4B0082";
-            }
-        },
-    },
-    methods: {
-        vdr() {
-            window.navigator.vibrate(50);
-        }
-    },
-
-};
-</script>
-
-<style lang='scss'>
-.footer-bottun {
-    @media (max-width: 700px) {
-        padding-bottom: 60px;
-    }
+<style lang="scss">
+.library-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.header_menu {
+    position: sticky; inset: 0 0 auto; width: 100%; height: auto; min-height: 76px;
+    background: #173c32; box-shadow: 0 2px 12px #163c3220; z-index: 20;
 }
-
-.cntmain {
-    display: flex;
-    height: 100vh;
-    flex-direction: column;
-    justify-content: space-between;
-    padding-top: 100px;
-
-    @media (max-width: 700px) {
-        padding-top: 0;
-    }
+.library-nav { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 14px; }
+.library-brand { display: inline-flex; gap: 12px; align-items: center; font: 1.55rem mb, sans-serif; color: white; text-decoration: none; flex-shrink: 0;
+    img { display: block; width: 35px; height: 35px; object-fit: contain; }
+    small { display: block; font: 0.65rem mr, sans-serif; letter-spacing: .03em; color: #b6d2c4; }
+    &:hover { color: white; }
 }
-
-.menumobile {
-    display: none;
-
-    @media (max-width: 700px) {
-        padding: 5px;
-        width: 100%;
-        background: #aeaec2;
-        z-index: 10;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        display: flex;
-        justify-content: space-around;
-        width: 100%;
-
-        .itemfolover {
-            position: absolute;
-            top: -3px;
-            right: -5px;
-            width: 20px;
-            height: 20px;
-            padding: 5px;
-            font-family: "mm";
-            font-size: 0.8rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            border-radius: 100%;
-        }
-
-        &Item {
-            position: relative;
-            padding: 2px;
-            border: transparent 3px solid;
-            background: rgb(255, 255, 255);
-            border-radius: 10px;
-            transition: 0.05s cubic-bezier(0.47, 0, 0.745, 0.715);
-            height: 45px;
-            width: 45px;
-
-            &:active {
-                transform: scale(0.9);
-                box-shadow: 0 0 15px #00000065;
-            }
-
-            img {
-                height: 35px;
-            }
-        }
-    }
+.library-nav-links { display: flex; gap: clamp(4px,1vw,16px); align-items: center;
+    a { color: #edf5ef; text-decoration: none; padding: 10px 12px; border-radius: 9px; font-size: .9rem; white-space: nowrap; }
+    a:hover, .nav-selected { color: white; background: #ffffff19; }
+    .nav-account { border: 1px solid #ffffff50; }
 }
-
-.active_menu {
-    box-shadow: #4e24e4 0 0 0 3px;
-
-    &:hover {
-        box-shadow: #4e24e4 0 0 0 3px;
-    }
-
-    &:active {
-        box-shadow: #4e24e4 0 0 0 3px;
-    }
+.nav-count { display: inline-flex; justify-content: center; min-width: 20px; padding-inline: 5px; background: #c9e6d3; color: #173c32; border-radius: 14px; font-size: .75rem; }
+.cntmain { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cntmain > main { flex-grow: 1; min-width: 0; }
+.library-footer { margin-top: auto; border-top: 1px solid #e0e6df; background: #fff; padding: 25px 0; }
+.footer-content { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: .85rem; color: #68756c;
+    a:last-child { margin-left: auto; color: #1e5945; }
 }
-
-header {
-    width: 100vw;
-    background: url(../../static/img/forest.jpg);
-    background-position: center;
-    background-size: cover;
-    display: flex;
-    position: fixed;
-    top: 0;
-    z-index: 10;
-    height: 100px;
-
-    img {
-        display: none;
-
-        @media (max-width: 700px) {
-            display: flex;
-            height: 100px;
-            position: fixed;
-            top: 50%;
-            right: 0%;
-            transform: translateY(-50%) rotateY(180deg);
-            z-index: 10;
-            transition: 0.5s;
-        }
+.footer-brand { text-decoration: none; font-family: mb, sans-serif; color: #173c32; }
+.menumobile { display: none; }
+@media (max-width: 860px) {
+    .library-nav-links { display: none; }
+    .header_menu { min-height: 58px; }
+    .library-nav { padding-block: 8px; }
+    .library-brand { font-size: 1.3rem; img { width: 29px; height: 29px; } small { font-size: .58rem; } }
+    .library-shell { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+    .menumobile {
+        position: fixed; width: 100%; bottom: 0; left: 0; z-index: 21; display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+        background: #fff; border-top: 1px solid #dfe5dc; box-shadow: 0 -3px 14px #173c3213;
     }
-
-    @media (max-width: 700px) {
-        display: none;
+    .menumobileItem {
+        text-decoration: none; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 3px; min-height: 50px; border-radius: 9px; font-size: clamp(.55rem,2.1vw,.68rem); color: #57665d;
+        img { width: 21px; height: 21px; object-fit: contain; }
+        &.active_menu { background: #e6f0e7; color: #173c32; box-shadow: none; font-weight: bold; }
     }
-}
-
-.menu {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding-top: 25px;
-    padding-bottom: 25px;
-
-    @media (max-width: 700px) {
-        flex-direction: column;
-        padding: 0;
-        height: 20vh;
-        align-items: flex-start;
-        width: 100%;
-    }
-
-    &_item {
-        @media (max-width: 700px) {
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            font-size: 1.6rem;
-            gap: 15px;
-        }
-
-        h3 {
-            @media (max-width: 700px) {
-                font-size: 2rem;
-            }
-        }
-
-        color: white;
-        display: flex;
-        align-items: center;
-
-        &_cart {
-            display: flex;
-            align-items: center;
-            position: relative;
-
-            h3 {
-                @media (max-width: 700px) {
-                    padding: 10px 0;
-                }
-            }
-
-            a {
-                padding: 0 4px;
-
-                @media (max-width: 700px) {
-                    padding: 10px 0;
-                }
-            }
-
-            p {
-                @media (max-width: 700px) {
-                    right: -20px;
-                    top: 5px;
-                }
-
-                position: absolute;
-                right: -17px;
-                top: -12px;
-                margin: 0;
-                transition: 5s;
-                padding: 3px;
-                width: 25px;
-                height: 25px;
-                font-weight: bolder;
-                color: rgb(255, 255, 255);
-                font-size: 0.8rem;
-                border-radius: 100%;
-                text-align: center;
-            }
-        }
-
-        a {
-            color: white;
-            text-decoration: none;
-            padding: 0 10px;
-        }
-    }
-}
-
-.site-noise {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100vh;
-    width: 100vw;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 90;
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: -100%;
-        left: -100%;
-        height: 300%;
-        width: 300%;
-        background: url(../../static/img/noise.png);
-        pointer-events: none;
-        display: block;
-        opacity: .4;
-        animation: grain 2s steps(10) infinite;
-        will-change: transform;
-    }
-
-
-    @keyframes grain {
-
-        0%,
-        to {
-            -webkit-transform: translate(0);
-            transform: translate(0);
-        }
-
-        10% {
-            -webkit-transform: translate(-5%, -10%);
-            transform: translate(-5%, -10%);
-        }
-
-        20% {
-            -webkit-transform: translate(-15%, 5%);
-            transform: translate(-15%, 5%);
-        }
-
-        30% {
-            -webkit-transform: translate(7%, -25%);
-            transform: translate(7%, -25%);
-        }
-
-        40% {
-            -webkit-transform: translate(21%, 25%);
-            transform: translate(21%, 25%);
-        }
-
-        50% {
-            -webkit-transform: translate(-25%, 10%);
-            transform: translate(-25%, 10%);
-        }
-
-        60% {
-            -webkit-transform: translate(15%, 5%);
-            transform: translate(15%, 5%);
-        }
-
-        70% {
-            -webkit-transform: translateY(15%);
-            transform: translateY(15%);
-        }
-
-        80% {
-            -webkit-transform: translate(25%, 35%);
-            transform: translate(25%, 35%);
-        }
-
-        90% {
-            -webkit-transform: translate(-10%, 10%);
-            transform: translate(-10%, 10%);
-        }
-    }
-
+    .itemfolover { position: absolute; top: 2px; left: calc(50% + 10px); background: #1e5945; color: white; font-size: .65rem; border-radius: 10px; padding: 2px 4px; }
 }
 </style>

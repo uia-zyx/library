@@ -7,11 +7,12 @@
                 <div class="alert alert-warning" role="alert" v-if="loadingFetch">
                     идет проверка данных, пожалуйста дождитесь ответа!
                 </div>
+                <p v-if="networkError" class="alert alert-danger" role="alert">Не удалось подключиться к серверу. Попробуйте ещё раз.</p>
                 <div class="item">
                     <div class="alert alert-danger" v-if="error.last_name != null" role="alert">
                         {{ error.last_name[0] }}
                     </div>
-                    <h4>Фамилия</h4>
+                    <label for="last_name">Фамилия</label>
                     <input type="text" name="last_name" v-model="last_name" id="last_name" />
                 </div>
 
@@ -19,7 +20,7 @@
                     <div class="alert alert-danger" v-if="error.first_name != null" role="alert">
                         {{ error.first_name[0] }}
                     </div>
-                    <h4>Имя</h4>
+                    <label for="first_name">Имя</label>
                     <input type="text" name="first_name" v-model="first_name" id="first_name" />
                 </div>
 
@@ -27,7 +28,7 @@
                     <div class="alert alert-danger" v-if="error.patronymic != null" role="alert">
                         {{ error.patronymic[0] }}
                     </div>
-                    <h4>Отчество</h4>
+                    <label for="patronymic">Отчество</label>
                     <input type="text" name="patronymic" v-model="patronymic" id="patronymic" />
                 </div>
 
@@ -35,11 +36,11 @@
                     <div class="alert alert-danger" v-if="error.email != null" role="alert">
                         {{ error.email[0] }}
                     </div>
-                    <h4>Email</h4>
-                    <input type="text" name="login" v-model="email" id="login" />
+                    <label for="login">Email</label>
+                    <input type="email" name="login" autocomplete="email" aria-label="Электронная почта" v-model="email" id="login" />
                 </div>
                 <div class="itembtn">
-                    <button class="btn book_button_grean loginbtn" @click="Reg()">
+                    <button class="btn book_button_grean loginbtn" @click="Reg()" :disabled="loadingFetch">
                         Зарегистрироваться
                     </button>
                     <div>
@@ -71,7 +72,8 @@ export default {
             email: "",
             boolpassword: false,
             loadingBool: true,
-            loadingFetch: false
+            loadingFetch: false,
+            networkError: false
 
         };
     },
@@ -80,6 +82,7 @@ export default {
     },
     methods: {
         Reg() {
+            if (this.loadingFetch) return;
             this.boolpassword = false;
             const form = new FormData();
             form.append("first_name", this.first_name);
@@ -87,7 +90,7 @@ export default {
             form.append("patronymic", this.patronymic);
             form.append("browser", navigator.userAgent.toLowerCase());
             form.append("email", this.email);
-            this.loadingFetch = true
+            this.networkError = false; this.loadingFetch = true
             fetch(REGISTER, {
                 method: "POST",
                 body: form,
@@ -100,10 +103,10 @@ export default {
                     }
                 })
                 .then((r) => {
-                    if (r.error != null) {
+                    if (r?.error != null) {
                         this.error = r.error;
                     }
-                }).finally(r => {
+                }).catch(() => { this.networkError = true; }).finally(r => {
                     this.loadingFetch = false
                 });;
         },

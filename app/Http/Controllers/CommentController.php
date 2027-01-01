@@ -12,6 +12,7 @@ class CommentController extends Controller
 {
     function addcoment(Request $request)
     {
+        $request->validate(['book_comment_id' => 'required|integer|exists:books,id', 'message' => 'required|string|max:5000']);
         if (DB::table('comments')->where('user_comment_id', '=', Auth::user()->user_token_id)->where('book_comment_id', '=', $request->book_comment_id)->count() != 0) {
             return response()->json(['error' => 'Вы уже  оставили коментарий'], 422);
         }
@@ -45,6 +46,7 @@ class CommentController extends Controller
     }
     function UpdataCommentAdmin(Request $request)
     {
+        $request->validate(['id' => 'required|integer|exists:comments,id', 'comand' => 'required|in:dell,push']);
         if (Auth::user()->user->getAdminBool()) {
             if ($request->comand == 'dell') {
                 Comment::find($request->id)->dell();
@@ -58,6 +60,7 @@ class CommentController extends Controller
     }
     function createlikecoment(Request $request)
     {
+        $request->validate(['like_comment_id' => 'required|integer|exists:comments,id']);
 
         $like = DB::table('like_comments')->where('like_comment_id', '=', $request->like_comment_id)->where('like_user_id', '=', Auth::user()->user_token_id)->first();
         if ($like) {

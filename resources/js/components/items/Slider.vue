@@ -1,122 +1,41 @@
-<template >
-  <div>
-    <h3>Интересные подборки</h3>
-    <div class="slider">
-      <img
-        :src="img"
-        class="sliderNext sliderNextr"
-        @click="scrollSlider(1)"
-        alt=""
-      />
-      <img
-        :src="img"
-        class="sliderNext sliderNextl"
-        @click="scrollSlider(-1)"
-        alt=""
-      />
-      <div class="sliderscrolle">
-        <div class="sliderItems_all">
-          <ItemAction
-            v-for="(item, index) in actions"
-            :item="item"
-            :key="index"
-          />
+<template>
+    <section aria-label="Интересные подборки">
+        <div class="section-title"><div><p class="eyebrow">ПОДБОРКИ</p><h2>Интересные подборки</h2></div>
+            <div class="slider-controls" v-if="actions.length > 1">
+                <button type="button" aria-label="Предыдущая подборка" @click="scrollSlider(-1)">‹</button>
+                <button type="button" aria-label="Следующая подборка" @click="scrollSlider(1)">›</button>
+            </div>
         </div>
-      </div>
-    </div>
-  </div>
+        <p v-if="loading" role="status" class="library-state">Загружаем подборки…</p>
+        <p v-else-if="error" class="library-state" role="alert">Не удалось загрузить подборки. <button class="btn book_button_grean" @click="load">Повторить</button></p>
+        <div v-else-if="actions.length" class="slider-track" ref="track">
+            <ItemAction v-for="item in actions" :item="item" :key="item.id" />
+        </div>
+        <p v-else class="library-state">Пока нет подборок.</p>
+    </section>
 </template>
 <script>
-import Next from "../../../static/img/nextskider.png";
 import ItemAction from "./ItemAction.vue";
 import { getApi, GET_ACTION } from "../../api-routes";
 export default {
-  components: {
-    ItemAction,
-  },
-  data() {
-    return {
-      actions: [],
-      img: Next,
-    };
-  },
-  methods: {
-    scrollSlider(id) {
-      let count = 0;
-      const sliderscrolle = document.querySelector(".sliderscrolle");
-      const si = setInterval(() => {
-        if (sliderscrolle.clientWidth <  Math.abs(count)) {
-          clearInterval(si);
+    components: { ItemAction },
+    data() { return { actions: [], loading: true, error: false }; },
+    mounted() { this.load(); },
+    methods: {
+        scrollSlider(direction) {
+            const track = this.$refs.track;
+            track?.scrollBy({ left: Math.max(220, track.clientWidth * .8) * direction, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        },
+        async load() {
+            this.loading = true; this.error = false;
+            try { const r = await getApi(GET_ACTION); if (!Array.isArray(r.data)) throw new Error('Invalid collections'); this.actions = r.data; }
+            catch (_) { this.error = true; }
+            finally { this.loading = false; }
         }
-        count += id * 10;
-        sliderscrolle.scrollBy(id * 10, 0);
-      }, 1);
-    },
-  },
-  mounted() {
-    getApi(GET_ACTION).then((r) => {
-      this.actions = r.data;
-    });
-  },
+    }
 };
 </script>
 <style lang="scss">
-.slider {
-  height: 215px;
-  display: flex;
-  border-radius: 15px;
-  width: 100%;
-  position: relative;
-  &scrolle {
-    width: 100%;
-    overflow: hidden;
-    overflow-x: scroll;
-    position: relative;
-    display: flex;
-    &::-webkit-scrollbar {
-      height: 8px;
-      cursor: pointer;
-    }
-    &::-webkit-scrollbar-track {
-      background-color: rgba(0, 0, 0, 0.1);
-      cursor: pointer;
-      border-radius: 20px;
-    }
-    &::-webkit-scrollbar-thumb {
-      margin: 5px;
-      background: rgb(255, 82, 2);
-      border-radius: 20px;
-      cursor: pointer;
-    }
-  }
-  &Next {
-    z-index: 2;
-    position: absolute;
-    top: 50%;
-    padding: 5px;
-    @media (max-width: 800px) {
-    height: 50px;
-    }
-    height: 60px;
-    cursor: pointer;
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 100%;
-    &l {
-      transform: translateY(-50%) rotateZ(180deg);
-      left: 0;
-    }
-    &r {
-      transform: translateY(-50%);
-      right: 0;
-    }
-  }
-
-  &Items_all {
-    z-index: 1;
-    height: 200px;
-    display: flex;
-    width: auto;
-    cursor: pointer;
-  }
-}
+.slider-track { display: flex; gap: 14px; overflow-x: auto; margin-block: 16px; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+.slider-controls { display: flex; gap: 5px; button { width: 36px; height: 36px; border-radius: 9px; border: 1px solid #dbe5d9; color: #234a37; background: #fff; font-size: 1.4rem; line-height: 1; } }
 </style>

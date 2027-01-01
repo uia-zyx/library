@@ -49,11 +49,8 @@
             </div>
         </div>
 
-        <p v-html="bookpagin" class="ReadText"
-            :style="{ 'font-size': settings.fontSize + 'px', 'letter-spacing': settings.letterSpacing + 'px', 'line-height': settings.lineHeight + 'em', 'font-family': settings.fontFamily, 'background': bccolor.bc, 'color': bccolor.color }">
-
-
-        </p>
+        <p class="ReadText"
+            :style="{ 'font-size': settings.fontSize + 'px', 'letter-spacing': settings.letterSpacing + 'px', 'line-height': settings.lineHeight + 'em', 'font-family': settings.fontFamily, 'background': bccolor.bc, 'color': bccolor.color }">{{ bookpagin }}</p>
         <div class="Readpage">
             <button v-for="item in pagecount" @click="selected = item" :key="item" class="btn "
                 :class="{ 'btn-primary': selected == item, 'book_button_grean': selected != item }">{{ item
@@ -116,8 +113,7 @@ export default {
             return Math.ceil(this.bookwords.length / 500);
         },
         bookpagin() {
-            const arr = [...this.bookwords]
-            return arr.slice(500 * (this.selected - 1) + 1, 500 * this.selected).join(' ').replace(/(\r\n)+/gm, '<br>')
+            return this.bookwords.slice(500 * (this.selected - 1), 500 * this.selected).join(' ')
         }
     },
     mounted() {
@@ -128,7 +124,7 @@ export default {
         scrollPage(num) {
             this.selected += num
             if (this.pagecount < this.selected) {
-                this.selected = this.pagecount
+                this.selected = Math.max(1, this.pagecount)
             }
             if (this.selected <= 0) {
                 this.selected = 1
@@ -137,6 +133,7 @@ export default {
         getBook() {
             getApi(READ_BOOK + this.$route.params.id)
                 .then((r) => {
+                    if (typeof r.data !== "string") throw new Error("Invalid book");
                     this.bookwords = r.data.split(" ")
                     this.error = false
                 })
@@ -204,8 +201,10 @@ export default {
     }
 
     &Text {
-        padding: 5px;
-        border-radius: 5px;
+        padding: clamp(12px, 3vw, 40px);
+        border-radius: 8px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
     }
 
     &page {
@@ -248,7 +247,7 @@ export default {
             background: rgb(255 255 255 / 10%);
             padding: 5px;
             border-radius: 5px;
-            flex: 1 0 150px;
+            flex: 1 1 150px; min-width: 0;
 
 
         }

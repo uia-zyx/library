@@ -13,6 +13,9 @@ class CollectionController extends Controller
     function creatrCollection(Request $request)
     {
         
+        $data = $request->validate(['namecollection' => 'required|string|max:255', 'booksarr' => 'required|json']);
+        $ids = json_decode($data['booksarr'], true);
+        if (!is_array($ids) || count($ids) > 500 || array_filter($ids, function ($id) { return !is_scalar($id) || !ctype_digit((string) $id); })) { return response()->json(['error' => 'Invalid book list'], 422); }
         Collection::create([
             'users_id' => Auth::user()->user_token_id,
             'namecollection' => $request->namecollection,
@@ -30,7 +33,7 @@ class CollectionController extends Controller
         $array_push = [];
         $collections = Collection::where('users_id', '=', Auth::user()->user_token_id)->get();
         foreach ($collections as $item) {
-            $books = Book::whereIn('id', json_decode($item->booksarr))->get();
+            $books = Book::whereIn('id', json_decode($item->booksarr, true) ?: [])->get();
             $collect['namecollection']= $item->namecollection;
             $collect['id']= $item->id;
             $collect['books']= BookPreviewResource::collection($books)  ;

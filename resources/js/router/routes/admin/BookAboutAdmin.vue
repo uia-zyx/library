@@ -113,8 +113,8 @@ export default {
             await formdata.append("book_status_id", this.book_status_id);
             await formdata.append("reting", this.reting);
             await formdata.append("release", this.release);
-            await formdata.append("bookimg", bookimg.files[0]);
-            await formdata.append("bookurl", bookurl.files[0]);
+            if (bookimg.files.length) formdata.append("bookimg", bookimg.files[0]);
+            if (bookurl.files.length) formdata.append("bookurl", bookurl.files[0]);
             console.log(this.id)
             await fetch(BOOK_UPDATE, {
                 method: "POST",

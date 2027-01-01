@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Book_statu extends Model
 {
     use HasFactory;
+    protected $table = 'book_status';
     protected $fillable = [
         'id',
         'status',

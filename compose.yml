@@ -1,0 +1,62 @@
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: library
+      MARIADB_USER: library
+      MARIADB_PASSWORD: ${LIBRARY_DB_PASSWORD:-library-local-only}
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${LIBRARY_PORT:-8080}:80'
+    environment:
+      APP_NAME: Library
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: 'http://127.0.0.1:${LIBRARY_PORT:-8080}'
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: library
+      DB_USERNAME: library
+      DB_PASSWORD: ${LIBRARY_DB_PASSWORD:-library-local-only}
+      LOG_CHANNEL: stderr
+      MAIL_MAILER: ${LIBRARY_MAIL_MAILER:-log}
+      MAIL_LOG_CHANNEL: library_mail
+      MAIL_FROM_ADDRESS: ${LIBRARY_MAIL_FROM_ADDRESS:-library@example.test}
+      MAIL_FROM_NAME: Library
+      MAIL_HOST: ${LIBRARY_MAIL_HOST:-localhost}
+      MAIL_PORT: ${LIBRARY_MAIL_PORT:-587}
+      MAIL_USERNAME: ${LIBRARY_MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${LIBRARY_MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${LIBRARY_MAIL_ENCRYPTION:-tls}
+      SESSION_DRIVER: file
+      CACHE_DRIVER: file
+      QUEUE_CONNECTION: sync
+      LIBRARY_DEMO: ${LIBRARY_DEMO:-1}
+      LIBRARY_ADMIN_EMAIL: ${LIBRARY_ADMIN_EMAIL:-}
+    volumes:
+      - uploads:/var/www/html/storage/app/public
+      - app-key:/var/lib/library
+    healthcheck:
+      test: [CMD, php, -r, 'exit(@file_get_contents("http://127.0.0.1/api/healthz") === false ? 1 : 0);']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+volumes:
+  database:
+  uploads:
+  app-key:

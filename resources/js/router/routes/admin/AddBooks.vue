@@ -2,33 +2,6 @@
     <div class="container  ">
         <div class="form d-flex flex-column bg-dark p-5 ml-3  mr-3">
 
-            <a href="https://bookfor.ru">сайт для парсера</a>
-            <div class="mb-2">
-                <button type="button" @click="setComent()" class="btn btn-primary">
-                    Создать комментарии ко всем книгам
-                </button>
-                <div class="mb-2">
-                    <img id="canvasid" />
-                </div>
-                <h2>Найти книги по URL</h2>
-                <div class="mb-2">
-                    <label for="exampleFormControlInput1" class="form-label text-light">
-                        genre
-                    </label>
-                    <input type="text" v-model="genre" class="form-control" id="exampleFormControlInput1"
-                        placeholder="genre" />
-                </div>
-                <div class="mb-2">
-                    <label for="exampleFormControlInput1" class="form-label text-light">
-                        URL
-                    </label>
-                    <input type="text" v-model="urlbook" class="form-control" id="exampleFormControlInput1"
-                        placeholder="URL" />
-                </div>
-                <button type="button" @click="parser()" class="btn btn-primary">
-                    найти
-                </button>
-            </div>
             <div class="mb-2">
                 <h2>Создать жанр</h2>
                 <div class="mb-2">
@@ -123,7 +96,6 @@ import {
     CREATE_GENRE,
     CREATE_STARUS,
     GET_STARUSES,
-    GET_BOOK_PARSER,
     SEARCH_BOOK,
     DELETE_BOOK,
 } from "../../../api-routes";
@@ -145,7 +117,6 @@ export default {
             genrename: "",
             status: "",
             statuses: [],
-            urlbook: "",
             books: [],
             searchbook: "",
         };
@@ -155,9 +126,6 @@ export default {
         this.getStatus();
     },
     methods: {
-        setComent() {
-            document.location.href = '/api/setucoment'
-        },
         dellbook(i) {
             fetch(DELETE_BOOK + i, {
                 method: "GET",
@@ -172,25 +140,6 @@ export default {
             });
         },
 
-        parser() {
-            for (let i = 0; i < 40; i++) {
-                this.searchBook(this.urlbook + "page/" + i);
-            }
-        },
-        searchBook(url) {
-            const formdata = new FormData();
-            formdata.append("url", url);
-            formdata.append("gnr", this.genre);
-            console.log(this.urlbook);
-            fetch(GET_BOOK_PARSER, {
-                method: "POST",
-                body: formdata,
-                headers: {
-                    Accept: "multipart/form-data",
-                    Authorization: "Bearer " + localStorage.getItem("token"),
-                },
-            });
-        },
         getStatus() {
             getApi(GET_STARUSES).then((r) => {
                 console.log(r);
@@ -241,10 +190,8 @@ export default {
             });
         },
         async setBook() {
-            const imgparser = await document.getElementById("canvasid");
             const bookimg = await document.querySelector("#bookimg");
             const bookurl = await document.querySelector("#bookurl");
-            console.log(imgparser.textContent);
 
             const formdata = new FormData();
             await formdata.append("title", this.title);
@@ -254,8 +201,8 @@ export default {
             await formdata.append("book_status_id", this.book_status_id);
             await formdata.append("reting", this.reting);
             await formdata.append("release", this.release);
-            await formdata.append("bookimg", bookimg.files[0]);
-            await formdata.append("bookurl", bookurl.files[0]);
+            if (bookimg.files.length) formdata.append("bookimg", bookimg.files[0]);
+            if (bookurl.files.length) formdata.append("bookurl", bookurl.files[0]);
             await fetch(CREATE_BOOKS, {
                 method: "POST",
                 body: formdata,

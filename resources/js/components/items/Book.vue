@@ -1,199 +1,84 @@
 <template>
-    <InfoItem :closeInfo="newUserBookfaloverClose" v-if="newUserBookfalover" :title="'Здравствуйте!'"
-        :textbody="' Все отмеченные книги, будут находиться на странице избранное'" :textbody2="''" />
-    <div class="Book">
-        <div class="BookPlaceholder " v-if="loderimg">
-            <div class="spinner-border text-success" role="status">
-                <span class="visually-hidden">Загрузка...</span>
-            </div>
-        </div>
-        <div>
-            <div class="BookImg">
-                <img :src="img" :key="item.id" :id="'bookimgid' + item.id" />
-            </div>
-            <h4>{{ title }}</h4>
-        </div>
-
+    <article class="Book">
+        <router-link :to="bookRoute" class="BookImg" :aria-label="'Открыть книгу «' + item.title + '»'">
+            <BookCover :item="item" />
+        </router-link>
         <div class="BookCnt">
-            <p>{{ item.genrename }}</p>
-            <button class="btn book_button_grean" @click="$router.push('/Bookadout/' + item.genre + '/' + item.id)">
-                Открыть
-            </button>
-            <img :src="startext" alt="" height="30" @click="btnclickstar()" v-if="!collection" class="FavoritesImg" />
-            <h4>Рейтинг {{ item.reting }}/5</h4>
+            <p class="book-genre">{{ item.genrename || 'Книга' }}</p>
+            <router-link :to="bookRoute" class="book-title" :title="item.title">{{ item.title }}</router-link>
+            <p v-if="item.author" class="book-author">{{ item.author }}</p>
+            <div class="book-actions">
+                <router-link class="btn book_button_grean" :to="bookRoute">Открыть</router-link>
+                <button v-if="!collection" type="button" class="favourite-button" :class="{ 'is-favourite': isFavourite }"
+                    :aria-label="isFavourite ? 'Удалить из избранного' : 'В избранное'" :aria-pressed="isFavourite"
+                    @click="toggleFavourite">
+                    <span aria-hidden="true">{{ isFavourite ? '♥' : '♡' }}</span>
+                </button>
+            </div>
+            <p v-if="item.reting !== null && item.reting !== undefined" class="book-rating"><span aria-hidden="true">★</span> {{ item.reting }} / 5</p>
         </div>
-    </div>
+    </article>
 </template>
 <script>
-import Bookimg from "../../../static/img/bookimg.png";
-import Favorites from "../../../static/img/favorites.png";
-import FavoritesFull from "../../../static/img/favorites-full.png";
-import InfoItem from "./InfoItem.vue";
+import BookCover from "./BookCover.vue";
 export default {
-    components: {
-        InfoItem,
-    },
+    components: { BookCover },
     props: ["item", "collection"],
-    mounted() {
-        const imgLd = document.querySelector('#bookimgid' + this.item.id);
-        imgLd.onload = () => {
-            this.loderimg = false
-        }
-    },
-    data() {
-        return {
-            cartArrId: this.$root.cartArrId,
-            img: this.item.bookimg ? "/storage/" + this.item.bookimg : Bookimg,
-            loderimg: true,
-            newUserBookfalover:
-                JSON.parse(localStorage.getItem("newUserBookfalover1")) ?? null,
-        };
+    computed: {
+        bookRoute() { return { name: 'Bookadout', params: { ganre: this.item.genre || "books", id: this.item.id } }; },
+        isFavourite() { return this.$root.cartArrId.some(id => String(id) === String(this.item.id)); }
     },
     methods: {
-        newUserBookfaloverClose() {
-            this.newUserBookfalover = !this.newUserBookfalover;
-            localStorage.setItem("newUserBookfalover1", false);
-        },
-        btnclickstar() {
-            if (!this.cartArrId.includes(this.item.id)) {
-                this.cartArrId.push(this.item.id);
-
-                if (JSON.parse(localStorage.getItem("newUserBookfalover1")) == null) {
-                    this.newUserBookfalover = true;
-                }
-            } else {
-                this.cartArrId.splice(this.cartArrId.indexOf(this.item.id), 1);
-            }
-            this.$root.cartArrId = this.cartArrId;
-            localStorage.setItem("cartid", JSON.stringify(this.cartArrId));
-        },
-    },
-    computed: {
-        title() {
-            return (this.item.title.length > 50) ? this.item.title.substr(0, 50 - 1) + '...' : this.item.title;
-        },
-        startext() {
-            return this.cartArrId.includes(this.item.id) ? FavoritesFull : Favorites;
+        toggleFavourite() {
+            const ids = this.$root.cartArrId.filter(id => String(id) !== String(this.item.id));
+            if (!this.isFavourite) ids.push(this.item.id);
+            this.$root.cartArrId = ids;
+            localStorage.setItem("cartid", JSON.stringify(ids));
+            this.$emit('favourite-change');
         },
     },
 };
 </script>
-<style  lang="scss" >
+<style lang="scss">
 .Book {
-    &Placeholder {
-        top: 0;
-        left: 0;
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        background-color: #ffffff;
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    &Cnt {
-        position: relative;
-
-        &infopup {
-            position: absolute;
-            background: #1e5945;
-            box-shadow: 0 0 30px rgba(0, 0, 0, 0.26);
-            border-radius: 10px;
-            display: flex;
-            gap: 10px;
-            padding: 10px;
-            z-index: 4;
-
-            img {
-                width: 30px;
-                height: 30px;
-            }
-
-            h5 {
-                color: white;
-                font-size: "mm";
-                font-size: 1rem;
-
-                a {
-                    color: #ffaf38;
-                    font-size: "mb";
-                    font-size: 1.2rem;
-                }
-            }
-        }
-    }
-
-    &Img {
-        overflow: hidden;
-        border-radius: 10px;
-        width: 100%;
-        height: 200px;
-        margin: 5px 0;
-
-        img {
-            width: 100%;
-            object-fit: cover;
-        }
-
-        @media (max-width: 1200px) {
-            width: 100%;
-            height: 150px;
-        }
-
-        @media (max-width: 450px) {
-            height: 120px;
-        }
-    }
-
-    flex: 1 1 250px;
-
-    @media (max-width: 1200px) {
-        flex: 1 1 200px;
-    }
-
-    @media (max-width: 450px) {
-        flex: 1 1 150px;
-    }
-
-    display: flex;
-    justify-content: space-between;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    border-radius: 10px;
-    padding: 10px;
-    max-width: 300px;
-    background-color: rgb(250, 250, 250);
-    box-shadow: rgba(0, 0, 0, 0.192) 0 0 25px;
-
-    p {
-        font-size: 0.8rem;
-        margin: 2px 0;
-    }
-
-    div {
-        h4 {
-            margin-top: 0.5rem;
-            margin-bottom: 0;
-            font-size: 1.1rem;
-
-            @media (max-width: 450px) {
-                font-size: 0.9rem;
-            }
-        }
-    }
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border-radius: 14px; background: #fff; border: 1px solid #e1e6dd; padding: 11px;
+    box-shadow: 0 3px 12px #203b3110;
+    transition: box-shadow .18s, transform .18s;
+    &:hover { box-shadow: 0 7px 22px #203b3118; }
 }
-
-button {
-    outline: none;
-    border: none;
+.BookImg {
+    display: block; position: relative; border-radius: 8px; overflow: hidden; text-decoration: none;
+    background: #e8eee6; aspect-ratio: 4 / 4.5;
+    img { display: block; width: 100%; height: 100%; object-fit: contain; }
 }
-
-.FavoritesImg {
-    opacity: 0.85;
-    margin-left: 5px;
-    cursor: pointer;
+.BookCnt { display: flex; flex-direction: column; flex: 1; padding-top: 12px; min-width: 0; }
+.book-genre { color: #638171; font: .7rem mm, sans-serif; margin-bottom: 5px; overflow-wrap: anywhere; }
+.book-title {
+    text-decoration: none; font: 1rem mb, sans-serif; line-height: 1.4; color: #213e31;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.book-author { font-size: .75rem; color: #697970; margin: 6px 0 0; overflow-wrap: anywhere; }
+.book-actions { display: flex; align-items: center; gap: 7px; padding-top: 13px; margin-top: auto;
+    .btn { flex: 1; min-width: 0; font-size: .86rem; padding: 8px 3px; border-radius: 8px; }
+}
+.favourite-button {
+    border: 1px solid #dfe7df; background: #fff; color: #406653; width: 36px; height: 36px; border-radius: 8px;
+    display: grid; place-items: center; font-size: 1.45rem; line-height: 1; flex-shrink: 0;
+    &.is-favourite { color: #b74945; background: #fff1ef; border-color: #e7c7c1; }
+}
+.book-rating { font: .72rem mr, sans-serif; margin: 9px 0 0; color: #5a6b60; span { color: #a76e20; } }
+@media (max-width: 600px) {
+    .Book { padding: 8px; border-radius: 11px; }
+    .book-title { font-size: .84rem; }
+    .book-cover-fallback { background: var(--cover-bg); color: #fff; height: 100%; padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 7px; position: relative; border-left: 5px solid var(--cover-accent);
+    &::before { content: ''; pointer-events: none; position: absolute; inset: 9px; border: 1px solid var(--cover-accent); opacity: .4; border-radius: 2px; }
+    .cover-genre { color: var(--cover-accent); text-transform: uppercase; font: .6rem mm,sans-serif; text-align: center; letter-spacing: .13em; }
+    .cover-design { color: var(--cover-accent); font-size: clamp(1.5rem,4vw,2.4rem); line-height: 1; text-align: center; margin-block: 4px; }
+    .cover-title { font: clamp(.85rem,1.3vw,1.15rem)/1.2 mb,sans-serif; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .cover-author { text-align: center; font: .7rem mr,sans-serif; color: var(--cover-accent); }
+}
+@media (max-width: 600px) { .book-cover-fallback { padding: 9px; gap: 5px; } .book-cover-fallback::before { inset: 5px; } }
+.BookCnt { padding-top: 8px; }
 }
 </style>

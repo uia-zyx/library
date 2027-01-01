@@ -5,8 +5,8 @@
             <div class="book_genres_content_item m5-l-r">
                 <ButtonGoBack />
                 <h2 style="font-size: 36px" class="t-pt-35">Избранные книги</h2>
-                <div class="books bookfavourite" @click="getBook()">
-                    <Book :item="item" v-for=" item   in books" :key="item.id" />
+                <div class="books bookfavourite">
+                    <Book :item="item" v-for=" item   in books" :key="item.id" @favourite-change="getBook" />
                 </div>
                 <h2 class="  infofavourite" :class="{ 't-pt-35': books.length != 0 }">{{ countBook }}  </h2>
 
@@ -15,7 +15,7 @@
                     Очистить список книг
                 </button>
                 <h2 class="t-pt-35 infofavourite" v-if="books.length < 2 && books.length > 0">
-                    Для создании коллекции нужно больше 1 книги
+                    Для создания коллекции нужны минимум две книги
                 </h2>
             </div>
         </div>
@@ -75,7 +75,7 @@ export default {
             }).then((r) => {
                 this.books = r.data;
                 this.loadingBool = false;
-            });
+            }).catch(() => { this.loadingBool = false; });
         },
     },
 };

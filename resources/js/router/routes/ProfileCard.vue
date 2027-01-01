@@ -188,8 +188,8 @@ export default {
             await formdata.append("last_name", this.last_name);
             await formdata.append("patronymic", this.patronymic);
             await formdata.append("about_information", editihtext.textContent);
-            await formdata.append("avatar", avatar.files[0]);
-            await formdata.append("about_img", aboutimg.files[0]);
+            if (avatar.files.length) formdata.append("avatar", avatar.files[0]);
+            if (aboutimg.files.length) formdata.append("about_img", aboutimg.files[0]);
             await fetch(UPDATE_PROFILE, {
                 method: "POST",
                 body: formdata,

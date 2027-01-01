@@ -33,6 +33,8 @@ class User extends Authenticatable
         'verification'
     ];
 
+    protected $hidden = ['verificationkey', 'verification_expires_at'];
+
     function  getAdminBool()
     {
         if ($this->role == 'admin') {

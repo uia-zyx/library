@@ -16,6 +16,7 @@ class ProgressController extends Controller
 {
     public function  getawards()
     {
+        if (Task::count() === 0) { start(); }
         $users = User::select('id','first_name','last_name')->get();
         $arrusers = [];
         foreach ($users as $user) {
