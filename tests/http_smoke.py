@@ -38,7 +38,7 @@ def request(path, method='GET', data=None, token=None, expected=200, raw=False):
         result = error
     with result:
         body = result.read()
-        assert result.status == expected, (method, path.split('/sdfvsdfdsvfdscfdsvfsdvfdvfvdsfsds/')[0], result.status, expected)
+        assert result.status == expected, (method, urllib.parse.urlsplit(path).path.split('/sdfvsdfdsvfdscfdsvfsdvfdvfvdsfsds/')[0], result.status, expected)
         if raw:
             return body, result.headers
         return json.loads(body) if body else None, result.headers
@@ -99,6 +99,7 @@ def registration(email, name):
     assert same_root_redirect(again['Location']), 'Replayed magic link did not return to same-origin root'
     assert session_count(email) == 1, 'Replayed magic link created a new session'
     assert request('/api/authcheck', token=token)[0]['data'] is True
+    request('/api/tokenupdate', 'POST', {'api_token': token, 'browser': 'CI Browser'}, token, expected=204)
     return token
 
 
@@ -146,6 +147,26 @@ def main():
     request('/api/addwatchbook/' + str(book_id), token=reader, expected=204)
     admin = registration('admin@example.test', 'Admin')
     request('/api/authadmincheck', token=admin)
+    # A query/body token must not authenticate a caller or override a bearer.
+    # The target session for logout is data, never an identity credential.
+    admin_query = '?api_token=' + urllib.parse.quote(admin, safe='')
+    request('/api/authcheck' + admin_query, expected=401)
+    request('/api/authadmincheck' + admin_query, token=reader, expected=401)
+    profile = request('/api/getprofile' + admin_query, token=reader)[0]['data']
+    assert profile['email'] == 'reader@example.test', 'Query token replaced the bearer identity'
+    request('/api/createbook', 'POST', {'api_token': admin}, expected=401)
+    request('/api/createbook', 'POST', {'api_token': admin}, reader, expected=403)
+    request('/api/logout', 'POST', {'api_token': admin}, expected=401)
+    request('/api/tokenupdate', 'POST', {'api_token': admin, 'browser': 'Unauthorized'}, expected=401)
+    request('/api/tokenupdate', 'POST', {'api_token': admin, 'browser': 'Unauthorized'}, reader, expected=403)
+    request('/api/tokenupdate' + admin_query, 'POST', {'api_token': reader, 'browser': 'Unauthorized'}, reader, expected=422)
+    # The browser metadata API accepts only the caller's own token.
+    assert request('/api/gettokens', token=admin)[0]['data'][0]['browser'] == 'CI Browser'
+    assert request('/api/gettokens', token=reader)[0]['data'][0]['browser'] == 'CI Browser'
+    request('/api/logout' + admin_query, 'POST', {}, reader, expected=422)
+    # Swapping the case of the same token must not work with SQL's default
+    # case-insensitive collation.
+    request('/api/authcheck', token=admin.swapcase(), expected=401)
     request('/api/creategenre', 'POST', {'genre': 'smoke', 'genrename': 'Smoke'}, admin, expected=204)
     request('/api/createbook', 'POST', {'title': 'Smoke test book', 'author': 'CI', 'genre_book_id': genres[0]['id'], 'book_status_id': status[0]['id']}, admin, expected=204)
     created = request('/api/searchbook?query=Smoke%20test%20book')[0]['data'][0]['id']
@@ -154,6 +175,7 @@ def main():
     request('/api/deletebooks/' + str(created), token=admin, expected=204)
     request('/api/logout', 'POST', {'api_token': admin}, reader, expected=204)
     assert request('/api/authcheck', token=admin)[0]['data'] is True, 'Revoked another user session'
+    assert request('/api/authcheck', token=reader)[0]['data'] is True, 'Revoked caller instead of ignored foreign target'
     request('/api/logout', 'POST', {'api_token': reader}, reader, expected=204)
     request('/api/authcheck', token=reader, expected=401)
     print('PASS HTTP catalogue, UTF-8 ZIP reader/download, role safety, single-use email links, profile, comments, session revocation')

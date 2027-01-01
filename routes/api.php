@@ -74,6 +74,6 @@ Route::middleware('auth:api')->post('/bookupdate', [BookController::class ,'Upda
 Route::get('/readbook/{id}', [BookController::class ,'read']);
 Route::get('/sdfvsdfdsvfdscfdsvfsdvfdvfvdsfsds/{id}', [AuthController::class ,'verification']);
 
-Route:: post('/tokenupdate', [AuthController::class ,'tokenUpdate']);
+Route::middleware('auth:api')->post('/tokenupdate', [AuthController::class ,'tokenUpdate']);
 
 Route::fallback(function () { return response()->json(['error' => 'Not found'], 404); });

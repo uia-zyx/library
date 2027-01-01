@@ -80,10 +80,19 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $auth = Auth::user();
+        // A logout target belongs in the POST body, not in URL credentials.
+        if ($request->query->has('api_token')) {
+            return response()->json(['error' => 'Session target must be supplied in the request body'], 422);
+        }
+        $target = $request->input('api_token', $auth->api_token);
+        if (!is_string($target) || !preg_match('/\A[A-Za-z0-9]{64}\z/', $target)) {
+            return response()->json(['error' => 'Invalid session target'], 422);
+        }
         // The UI can revoke another of the same user's sessions, never another user's.
-        Token::where('user_token_id', $auth->user_token_id)
-            ->where('api_token', $request->input('api_token', $auth->api_token))
-            ->update(['api_token' => null, 'del' => true]);
+        $session = Token::where('user_token_id', $auth->user_token_id)->where('api_token', $target)->where('del', false)->first();
+        if ($session && hash_equals((string) $session->api_token, $target)) {
+            $session->update(['api_token' => null, 'del' => true]);
+        }
         return response()->noContent();
     }
 
@@ -95,8 +104,15 @@ class AuthController extends Controller
 
     public function tokenUpdate(Request $request)
     {
+        if ($request->query->has('api_token')) {
+            return response()->json(['error' => 'Session target must be supplied in the request body'], 422);
+        }
         $data = $request->validate(['api_token' => 'required|string|size:64', 'browser' => 'required|string|max:255']);
-        Token::where('api_token', $data['api_token'])->where('del', false)->update(['browser' => $data['browser']]);
+        $session = Auth::user();
+        if (!hash_equals((string) $session->api_token, $data['api_token'])) {
+            return response()->json(['error' => 'Session mismatch'], 403);
+        }
+        $session->update(['browser' => $data['browser']]);
         return response()->noContent();
     }
 

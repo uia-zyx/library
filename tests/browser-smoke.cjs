@@ -88,6 +88,44 @@ async function capture(page,name) {
             await page.locator('.Book').first().waitFor({timeout:20000});
             await checkOverflow(page,name+' catalogue');
             await capture(page,name+'-catalogue');
+            // Exercise guest account pages and the actual router catch-all without
+            // submitting forms (no registration or outbound email during smoke).
+            await page.goto(base+'/login');
+            await page.getByRole('heading',{name:'Вход',exact:true}).waitFor();
+            assert.ok(await page.getByRole('textbox',{name:'Электронная почта'}).isVisible());
+            await checkOverflow(page,name+' login');
+            await capture(page,name+'-login');
+            await page.getByRole('link',{name:'Регистрация',exact:true}).click();
+            await page.waitForURL(/\/registration$/);
+            await page.getByRole('heading',{name:'Регистрация',exact:true}).waitFor();
+            for(const label of ['Фамилия','Имя','Отчество','Электронная почта']) {
+                assert.ok(await page.getByRole('textbox',{name:label,exact:true}).isVisible());
+            }
+            await checkOverflow(page,name+' registration');
+            await capture(page,name+'-registration');
+            await page.goto(base+'/library-not-found-smoke');
+            await page.locator('.missing-copy h1').waitFor();
+            assert.ok((await page.locator('.missing-kicker').innerText()).includes('404'));
+            assert.ok(await page.locator('.orbit-earth').isVisible());
+            assert.ok(await page.locator('.orbit-rocket').isVisible());
+            assert.equal(await page.locator('.rocket-orbit').evaluate(el=>getComputedStyle(el).animationName),'none');
+            // Verify that the retained rocket really travels the orbit when
+            // motion is allowed, and is still present in reduced-motion mode.
+            await page.emulateMedia({reducedMotion:'no-preference'});
+            const transformBefore=await page.locator('.rocket-orbit').evaluate(el=>getComputedStyle(el).transform);
+            await page.waitForTimeout(300);
+            const transformAfter=await page.locator('.rocket-orbit').evaluate(el=>getComputedStyle(el).transform);
+            assert.notEqual(transformAfter,transformBefore,'rocket must rotate around Earth');
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await checkOverflow(page,name+' not found');
+            await capture(page,name+'-404');
+            await page.getByRole('link',{name:'Открыть каталог',exact:true}).click();
+            await page.waitForURL(/\/books$/);
+            await page.locator('.Book').first().waitFor({timeout:20000});
+            await page.goto(base+'/library-not-found-smoke');
+            await page.getByRole('link',{name:'← На главную',exact:true}).click();
+            await page.waitForURL(base+'/');
+            await page.locator('.library-hero h1').waitFor();
             if(fixture && name==='desktop') {
                 await page.evaluate(()=>localStorage.setItem('token','fixture-token'));
                 await page.goto(base+'/read/1');
@@ -100,6 +138,6 @@ async function capture(page,name) {
             await context.close();
         }
         assert.deepEqual(failures,[]);
-        console.log((fixture?'FIXTURE ONLY (compiled UI, simulated API)':'REAL APP')+' browser smoke: desktop + mobile catalogue, search, favourite, detail passed.');
+        console.log((fixture?'FIXTURE ONLY (compiled UI, simulated API)':'REAL APP')+' browser smoke: desktop + mobile catalogue, search, favourite, detail, login, registration and 404 passed.');
     } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exit(1)});

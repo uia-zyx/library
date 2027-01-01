@@ -42,9 +42,8 @@ return [
         ],
 
         'api' => [
-            'driver' => 'token',
+            'driver' => 'library-bearer',
             'provider' => 'users',
-            'hash' => false,
         ],
     ],
 
